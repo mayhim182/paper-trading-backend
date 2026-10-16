@@ -1,0 +1,4 @@
+#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
+#Sun Oct 11 21:12:51 IST 2026
+surefire-junit-platform-3.5.2.jar>central-only=
+surefire-junit-platform-3.5.2.pom>central-only=

@@ -1,0 +1,4 @@
+#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
+#Sun Oct 11 22:47:39 IST 2026
+@default-central-only-https\://repo.maven.apache.org/maven2/.lastUpdated=1791739059250
+https\://repo.maven.apache.org/maven2/.error=Could not transfer artifact org.flywaydb\:flyway-database-postgresql\:pom\:10.20.1 from/to central-only (https\://repo.maven.apache.org/maven2)\: Transfer failed for https\://repo.maven.apache.org/maven2/org/flywaydb/flyway-database-postgresql/10.20.1/flyway-database-postgresql-10.20.1.pom

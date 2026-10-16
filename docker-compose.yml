@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: paper-trade-postgres
+    environment:
+      POSTGRES_DB: papertrade
+      POSTGRES_USER: papertrade
+      POSTGRES_PASSWORD: papertrade
+    ports:
+      - "5432:5432"
+    volumes:
+      - paper_trade_pg_data:/var/lib/postgresql/data
+
+volumes:
+  paper_trade_pg_data:

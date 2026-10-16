@@ -1,0 +1,55 @@
+package com.papertrade.api.bootstrap;
+
+import com.papertrade.api.config.PaperTradeProperties;
+import com.papertrade.api.domain.Role;
+import com.papertrade.api.domain.User;
+import com.papertrade.api.domain.UserProfile;
+import com.papertrade.api.domain.UserStatus;
+import com.papertrade.api.repository.UserProfileRepository;
+import com.papertrade.api.repository.UserRepository;
+import java.time.Instant;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+@Component
+public class AdminUserBootstrap implements ApplicationRunner {
+
+    private final UserRepository userRepository;
+    private final UserProfileRepository userProfileRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final PaperTradeProperties properties;
+
+    public AdminUserBootstrap(
+            UserRepository userRepository,
+            UserProfileRepository userProfileRepository,
+            PasswordEncoder passwordEncoder,
+            PaperTradeProperties properties) {
+        this.userRepository = userRepository;
+        this.userProfileRepository = userProfileRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.properties = properties;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        if (userRepository.existsByRole(Role.ADMIN)) {
+            return;
+        }
+        var adminConfig = properties.getBootstrap().getAdmin();
+        User admin = new User();
+        admin.setUsername(adminConfig.getUsername());
+        admin.setPassword(passwordEncoder.encode(adminConfig.getPassword()));
+        admin.setRole(Role.ADMIN);
+        admin.setOnboardingDate(Instant.now());
+        admin = userRepository.save(admin);
+
+        UserProfile profile = new UserProfile();
+        profile.setUser(admin);
+        profile.setFirstName("System");
+        profile.setLastName("Admin");
+        profile.setStatus(UserStatus.active);
+        userProfileRepository.save(profile);
+    }
+}

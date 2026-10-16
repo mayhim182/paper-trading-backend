@@ -1,0 +1,4 @@
+#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
+#Sun Oct 11 22:47:39 IST 2026
+@default-central-only-https\://repo.maven.apache.org/maven2/.lastUpdated=1791739059235
+https\://repo.maven.apache.org/maven2/.error=Could not transfer artifact org.postgresql\:postgresql\:pom\:42.7.5 from/to central-only (https\://repo.maven.apache.org/maven2)\: Transfer failed for https\://repo.maven.apache.org/maven2/org/postgresql/postgresql/42.7.5/postgresql-42.7.5.pom
