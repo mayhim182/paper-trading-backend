@@ -2,6 +2,7 @@ package com.papertrade.api.security;
 
 import com.papertrade.api.domain.Role;
 import com.papertrade.api.domain.User;
+import com.papertrade.api.domain.UserStatus;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
@@ -11,9 +12,11 @@ import org.springframework.security.core.userdetails.UserDetails;
 public class AppUserDetails implements UserDetails {
 
     private final User user;
+    private final UserStatus status;
 
-    public AppUserDetails(User user) {
+    public AppUserDetails(User user, UserStatus status) {
         this.user = user;
+        this.status = status;
     }
 
     public User getUser() {
@@ -42,7 +45,7 @@ public class AppUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return status != UserStatus.archived;
     }
 
     @Override
@@ -52,10 +55,14 @@ public class AppUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return status == UserStatus.active;
     }
 
     public Role getRole() {
         return user.getRole();
+    }
+
+    public UserStatus getStatus() {
+        return status;
     }
 }
