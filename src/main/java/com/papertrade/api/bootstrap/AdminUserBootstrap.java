@@ -8,10 +8,13 @@ import com.papertrade.api.domain.UserStatus;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
 import java.time.Instant;
+import java.time.LocalDate;
+
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class AdminUserBootstrap implements ApplicationRunner {
@@ -33,6 +36,7 @@ public class AdminUserBootstrap implements ApplicationRunner {
     }
 
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
         if (userRepository.existsByRole(Role.ADMIN)) {
             return;
@@ -49,6 +53,7 @@ public class AdminUserBootstrap implements ApplicationRunner {
         profile.setUser(admin);
         profile.setFirstName("System");
         profile.setLastName("Admin");
+        profile.setDateOfBirth(LocalDate.of(1999, 11, 14));
         profile.setStatus(UserStatus.active);
         userProfileRepository.save(profile);
     }

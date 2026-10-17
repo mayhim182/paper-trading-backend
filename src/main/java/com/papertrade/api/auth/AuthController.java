@@ -1,5 +1,6 @@
 package com.papertrade.api.auth;
 
+import com.papertrade.api.constant.ApplicationConstants;
 import com.papertrade.api.security.AppUserDetails;
 import com.papertrade.api.security.JwtService;
 import jakarta.validation.Valid;
@@ -26,19 +27,18 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.username(), request.password()));
+
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.username(), request.password()));
 
         AppUserDetails principal = (AppUserDetails) authentication.getPrincipal();
-        String token = jwtService.generateToken(
-                principal.getUser().getUserId(), principal.getUsername(), principal.getRole());
+        String token = jwtService.generateToken(principal.getUser().getUserId(), principal.getUsername(), principal.getRole());
 
         return ResponseEntity.ok(new LoginResponse(
                 principal.getUser().getUserId(),
                 principal.getUsername(),
                 principal.getRole(),
                 token,
-                "Bearer",
+                ApplicationConstants.BEARER,
                 jwtService.getExpirationSeconds()));
     }
 
