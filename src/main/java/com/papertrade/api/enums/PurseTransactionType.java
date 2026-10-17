@@ -1,4 +1,4 @@
-package com.papertrade.api.domain;
+package com.papertrade.api.enums;
 
 public enum PurseTransactionType {
     CASH_IN,

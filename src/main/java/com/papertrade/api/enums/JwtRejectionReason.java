@@ -1,0 +1,15 @@
+package com.papertrade.api.enums;
+
+public enum JwtRejectionReason {
+    EMPTY_BEARER,
+    EXPIRED,
+    MALFORMED,
+    INVALID_SIGNATURE,
+    INVALID_CLAIMS,
+    USER_NOT_FOUND,
+    ACCOUNT_DISABLED,
+    ACCOUNT_LOCKED,
+    ACCOUNT_OR_CREDENTIALS_EXPIRED,
+    INVALID_OR_REVOKED,
+    UNEXPECTED_ERROR
+}

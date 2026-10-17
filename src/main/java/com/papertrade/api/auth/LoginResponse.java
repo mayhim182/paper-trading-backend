@@ -1,6 +1,6 @@
 package com.papertrade.api.auth;
 
-import com.papertrade.api.domain.Role;
+import com.papertrade.api.enums.Role;
 
 public record LoginResponse(
         Long userId,

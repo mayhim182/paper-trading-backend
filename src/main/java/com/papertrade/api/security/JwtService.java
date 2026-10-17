@@ -1,7 +1,7 @@
 package com.papertrade.api.security;
 
 import com.papertrade.api.config.PaperTradeProperties;
-import com.papertrade.api.domain.Role;
+import com.papertrade.api.enums.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -46,6 +46,10 @@ public class JwtService {
 
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public Long extractUserId(String token) {
+        return parseClaims(token).get("userId", Long.class);
     }
 
     public String extractTokenId(String token) {

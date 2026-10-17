@@ -1,15 +1,17 @@
 package com.papertrade.api.bootstrap;
 
 import com.papertrade.api.config.PaperTradeProperties;
-import com.papertrade.api.domain.Role;
+import com.papertrade.api.enums.Role;
 import com.papertrade.api.domain.User;
 import com.papertrade.api.domain.UserProfile;
-import com.papertrade.api.domain.UserStatus;
+import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class AdminUserBootstrap implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminUserBootstrap.class);
 
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
@@ -56,5 +60,6 @@ public class AdminUserBootstrap implements ApplicationRunner {
         profile.setDateOfBirth(LocalDate.of(1999, 11, 14));
         profile.setStatus(UserStatus.active);
         userProfileRepository.save(profile);
+        log.info("event=bootstrap.admin.created userId={} username={}", admin.getUserId(), admin.getUsername());
     }
 }

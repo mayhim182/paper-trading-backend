@@ -1,17 +1,18 @@
 package com.papertrade.api.security;
 
+import com.papertrade.api.enums.JwtRejectionReason;
+import com.papertrade.api.logging.RequestLogContext;
+import com.papertrade.api.logging.SecurityAuditLog;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.MalformedJwtException;
-import io.jsonwebtoken.security.SecurityException;
 import io.jsonwebtoken.UnsupportedJwtException;
+import io.jsonwebtoken.security.SecurityException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.lang.NonNull;
@@ -32,14 +33,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
-
     private final JwtService jwtService;
     private final JwtRevocationService jwtRevocationService;
     private final AppUserDetailsService userDetailsService;
     private final AccountStatusVerifier accountStatusVerifier;
     private final AuthenticationEntryPoint authenticationEntryPoint;
     private final RequestMatcher publicEndpointsMatcher;
+    private final SecurityAuditLog securityAuditLog;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
@@ -47,13 +47,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             AppUserDetailsService userDetailsService,
             AccountStatusVerifier accountStatusVerifier,
             AuthenticationEntryPoint authenticationEntryPoint,
-            @Qualifier("publicEndpointsMatcher") RequestMatcher publicEndpointsMatcher) {
+            @Qualifier("publicEndpointsMatcher") RequestMatcher publicEndpointsMatcher,
+            SecurityAuditLog securityAuditLog) {
         this.jwtService = jwtService;
         this.jwtRevocationService = jwtRevocationService;
         this.userDetailsService = userDetailsService;
         this.accountStatusVerifier = accountStatusVerifier;
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.publicEndpointsMatcher = publicEndpointsMatcher;
+        this.securityAuditLog = securityAuditLog;
     }
 
     @Override
@@ -70,22 +72,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String jwt = authHeader.substring(7).trim();
         if (jwt.isEmpty()) {
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.EMPTY_BEARER, null);
             return;
         }
 
+        String username = null;
         try {
             if (SecurityContextHolder.getContext().getAuthentication() != null) {
                 filterChain.doFilter(request, response);
                 return;
             }
 
-            String username = jwtService.extractUsername(jwt);
+            username = jwtService.extractUsername(jwt);
             AppUserDetails userDetails = (AppUserDetails) userDetailsService.loadUserByUsername(username);
             accountStatusVerifier.verify(userDetails);
             if (!jwtService.isTokenValid(jwt, userDetails) || jwtRevocationService.isTokenRevoked(jwt)) {
-                log.debug("JWT rejected for user '{}': invalid, expired, or revoked token", username);
-                rejectBearerToken(request, response, filterChain);
+                rejectBearerToken(request, response, filterChain, JwtRejectionReason.INVALID_OR_REVOKED, username);
                 return;
             }
 
@@ -95,40 +97,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext().setAuthentication(authentication);
             filterChain.doFilter(request, response);
         } catch (ExpiredJwtException ex) {
-            log.debug("Expired JWT rejected");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.EXPIRED, username);
         } catch (MalformedJwtException | UnsupportedJwtException ex) {
-            log.debug("Malformed JWT rejected");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.MALFORMED, username);
         } catch (SecurityException ex) {
-            log.debug("JWT signature validation failed");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.INVALID_SIGNATURE, username);
         } catch (JwtException ex) {
-            log.debug("JWT rejected");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.INVALID_CLAIMS, username);
         } catch (UsernameNotFoundException ex) {
-            log.warn("JWT rejected: subject user not found");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.USER_NOT_FOUND, username);
         } catch (DisabledException ex) {
-            log.debug("JWT rejected: account disabled");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.ACCOUNT_DISABLED, username);
         } catch (LockedException ex) {
-            log.debug("JWT rejected: account locked");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.ACCOUNT_LOCKED, username);
         } catch (AccountExpiredException | CredentialsExpiredException ex) {
-            log.debug("JWT rejected: account or credentials expired");
-            rejectBearerToken(request, response, filterChain);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.ACCOUNT_OR_CREDENTIALS_EXPIRED, username);
         } catch (Exception ex) {
-            log.error("Unexpected error during JWT authentication", ex);
-            rejectBearerToken(request, response, filterChain);
+            securityAuditLog.unexpectedJwtAuthenticationError(ex);
+            rejectBearerToken(request, response, filterChain, JwtRejectionReason.UNEXPECTED_ERROR, username);
         }
     }
 
     private void rejectBearerToken(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain)
+            FilterChain filterChain,
+            JwtRejectionReason reason,
+            String username)
             throws IOException, ServletException {
+        securityAuditLog.jwtRejected(reason, RequestLogContext.method(request), RequestLogContext.path(request), username);
         SecurityContextHolder.clearContext();
         if (publicEndpointsMatcher.matches(request)) {
             filterChain.doFilter(request, response);

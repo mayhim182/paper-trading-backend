@@ -1,6 +1,6 @@
 package com.papertrade.api.security;
 
-import com.papertrade.api.domain.UserStatus;
+import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;

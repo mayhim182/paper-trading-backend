@@ -2,11 +2,13 @@ package com.papertrade.api.repository;
 
 import com.papertrade.api.domain.User;
 import java.util.Optional;
+
+import com.papertrade.api.enums.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByUsername(String username);
 
-    boolean existsByRole(com.papertrade.api.domain.Role role);
+    boolean existsByRole(Role role);
 }

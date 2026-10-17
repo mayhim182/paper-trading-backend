@@ -1,8 +1,8 @@
 package com.papertrade.api.security;
 
-import com.papertrade.api.domain.Role;
+import com.papertrade.api.enums.Role;
 import com.papertrade.api.domain.User;
-import com.papertrade.api.domain.UserStatus;
+import com.papertrade.api.enums.UserStatus;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.security.core.GrantedAuthority;

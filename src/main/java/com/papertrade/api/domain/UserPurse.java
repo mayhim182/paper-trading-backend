@@ -1,5 +1,7 @@
 package com.papertrade.api.domain;
 
+import com.papertrade.api.enums.PurseEntryStatus;
+import com.papertrade.api.enums.PurseTransactionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

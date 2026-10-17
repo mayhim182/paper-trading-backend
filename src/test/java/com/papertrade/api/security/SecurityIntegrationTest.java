@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.papertrade.api.domain.Role;
+import com.papertrade.api.enums.Role;
 import com.papertrade.api.domain.User;
 import com.papertrade.api.repository.UserRepository;
 import java.time.Instant;
