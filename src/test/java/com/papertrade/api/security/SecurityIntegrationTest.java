@@ -7,8 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.papertrade.api.enums.Role;
 import com.papertrade.api.domain.User;
+import com.papertrade.api.domain.UserProfile;
+import com.papertrade.api.enums.UserStatus;
+import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,6 +34,9 @@ class SecurityIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private UserProfileRepository userProfileRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -57,6 +64,14 @@ class SecurityIntegrationTest {
         user.setRole(Role.USER);
         user.setOnboardingDate(Instant.now());
         user = userRepository.save(user);
+
+        UserProfile profile = new UserProfile();
+        profile.setUser(user);
+        profile.setStatus(UserStatus.active);
+        profile.setFirstName("Trader");
+        profile.setLastName("User");
+        profile.setDateOfBirth(LocalDate.of(1990, 1, 1));
+        userProfileRepository.save(profile);
 
         String token = jwtService.generateToken(user.getUserId(), user.getUsername(), user.getRole());
 

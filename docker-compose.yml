@@ -7,7 +7,8 @@ services:
       POSTGRES_USER: papertrade
       POSTGRES_PASSWORD: papertrade
     ports:
-      - "5432:5432"
+      # Host 5433 avoids conflict with a local Postgres on 5432 (common on macOS).
+      - "5433:5432"
     volumes:
       - paper_trade_pg_data:/var/lib/postgresql/data
 

@@ -9,6 +9,9 @@ spring:
       ddl-auto: create-drop
   flyway:
     enabled: false
+  task:
+    scheduling:
+      enabled: false
 
 paper-trade:
   cors:
@@ -21,3 +24,6 @@ paper-trade:
   jwt:
     secret: test-jwt-secret-at-least-32-characters-long
     expiration-seconds: 3600
+  purse-import:
+    poller-enabled: false
+    storage-directory: ${java.io.tmpdir}/paper-trade-test/imports

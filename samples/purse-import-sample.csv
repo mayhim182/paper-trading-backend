@@ -1,0 +1,5 @@
+username,transaction_type,amount,comment
+client_a,CASH_IN,50000.00,Opening balance
+client_a,CASH_IN,2500.50,Top-up after call
+client_b,CASH_IN,10000.00,Opening balance
+client_b,CASH_OUT,500.00,Manual adjustment

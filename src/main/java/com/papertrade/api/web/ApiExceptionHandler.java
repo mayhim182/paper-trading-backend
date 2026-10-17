@@ -3,6 +3,7 @@ package com.papertrade.api.web;
 import com.papertrade.api.constant.ApplicationConstants;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
+import com.papertrade.api.purse.PurseImportException;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +47,11 @@ public class ApiExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("message", ApplicationConstants.UNAUTHORIZED_MESSAGE));
+    }
+
+    @ExceptionHandler(PurseImportException.class)
+    ResponseEntity<Map<String, String>> handlePurseImport(PurseImportException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

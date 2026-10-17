@@ -1,4 +1,0 @@
-#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
-#Sun Oct 11 22:47:39 IST 2026
-@default-central-only-https\://repo.maven.apache.org/maven2/.lastUpdated=1791739059256
-https\://repo.maven.apache.org/maven2/.error=Could not transfer artifact io.jsonwebtoken\:jjwt-impl\:pom\:0.12.6 from/to central-only (https\://repo.maven.apache.org/maven2)\: Transfer failed for https\://repo.maven.apache.org/maven2/io/jsonwebtoken/jjwt-impl/0.12.6/jjwt-impl-0.12.6.pom
