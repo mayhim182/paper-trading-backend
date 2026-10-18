@@ -3,6 +3,7 @@ package com.papertrade.api.web;
 import com.papertrade.api.constant.ApplicationConstants;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
+import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
@@ -71,6 +72,12 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(EmptyPatchRequestException.class)
     ResponseEntity<Map<String, String>> handleEmptyPatch(EmptyPatchRequestException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidUserListQueryException.class)
+    ResponseEntity<Map<String, String>> handleInvalidUserListQuery(InvalidUserListQueryException ex) {
+        log.debug("event=user.list.invalid_query message={}", ex.getMessage());
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 

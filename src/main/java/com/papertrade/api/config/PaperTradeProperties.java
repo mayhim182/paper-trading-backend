@@ -10,6 +10,7 @@ public class PaperTradeProperties {
     private Bootstrap bootstrap = new Bootstrap();
     private Jwt jwt = new Jwt();
     private PurseImport purseImport = new PurseImport();
+    private UserList userList = new UserList();
 
     public Cors getCors() {
         return cors;
@@ -41,6 +42,14 @@ public class PaperTradeProperties {
 
     public void setPurseImport(PurseImport purseImport) {
         this.purseImport = purseImport;
+    }
+
+    public UserList getUserList() {
+        return userList;
+    }
+
+    public void setUserList(UserList userList) {
+        this.userList = userList;
     }
 
     public static class Cors {
@@ -154,6 +163,36 @@ public class PaperTradeProperties {
 
         public void setPollerEnabled(boolean pollerEnabled) {
             this.pollerEnabled = pollerEnabled;
+        }
+    }
+
+    public static class UserList {
+        private int maxPageSize = 100;
+        private int maxFilters = 10;
+        private int maxSortFields = 3;
+
+        public int getMaxPageSize() {
+            return maxPageSize;
+        }
+
+        public void setMaxPageSize(int maxPageSize) {
+            this.maxPageSize = maxPageSize;
+        }
+
+        public int getMaxFilters() {
+            return maxFilters;
+        }
+
+        public void setMaxFilters(int maxFilters) {
+            this.maxFilters = maxFilters;
+        }
+
+        public int getMaxSortFields() {
+            return maxSortFields;
+        }
+
+        public void setMaxSortFields(int maxSortFields) {
+            this.maxSortFields = maxSortFields;
         }
     }
 }

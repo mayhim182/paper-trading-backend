@@ -11,11 +11,23 @@ import com.papertrade.api.logging.UserAuditLog;
 import com.papertrade.api.model.PatchUserRequest;
 import com.papertrade.api.model.RegisterUserRequest;
 import com.papertrade.api.model.RegisterUserResponse;
+import com.papertrade.api.model.UserListResponse;
+import com.papertrade.api.model.UserResponse;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
+import com.papertrade.api.user.query.UserListQuery;
+import com.papertrade.api.user.query.UserListQueryParser;
+import com.papertrade.api.user.query.UserListQueryValidator;
+import com.papertrade.api.user.query.UserListSortMapper;
+import com.papertrade.api.user.query.UserSpecificationBuilder;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,16 +39,25 @@ public class UserService {
     private final UserProfileRepository userProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserAuditLog userAuditLog;
+    private final UserSpecificationBuilder userSpecificationBuilder;
+    private final UserListQueryParser userListQueryParser;
+    private final UserListQueryValidator userListQueryValidator;
 
     public UserService(
             UserRepository userRepository,
             UserProfileRepository userProfileRepository,
             PasswordEncoder passwordEncoder,
-            UserAuditLog userAuditLog) {
+            UserAuditLog userAuditLog,
+            UserSpecificationBuilder userSpecificationBuilder,
+            UserListQueryParser userListQueryParser,
+            UserListQueryValidator userListQueryValidator) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.userAuditLog = userAuditLog;
+        this.userSpecificationBuilder = userSpecificationBuilder;
+        this.userListQueryParser = userListQueryParser;
+        this.userListQueryValidator = userListQueryValidator;
     }
 
     @Transactional
@@ -118,6 +139,33 @@ public class UserService {
         userAuditLog.userUpdated(userId, updatedByAdminId, String.join(",", updatedFields));
 
         return toResponse(user, profile);
+    }
+
+    @Transactional(readOnly = true)
+    public UserListResponse listUsers(HttpServletRequest request, int page, int size, Long requestedByAdminId) {
+        UserListQuery query = userListQueryParser.parse(request, page, size);
+        userListQueryValidator.validate(query);
+        Specification<User> specification = userSpecificationBuilder.build(query);
+        Pageable pageable = PageRequest.of(query.page(), query.size(), UserListSortMapper.toSort(query.sorts()));
+        Page<User> pageResult = userRepository.findAll(specification, pageable);
+        userAuditLog.usersListed(requestedByAdminId, query.page(), query.size(), pageResult.getTotalElements(), query.filters().size());
+        List<UserResponse> content = pageResult.getContent().stream().map(this::toUserResponse).toList();
+        return new UserListResponse(content, pageResult.getNumber(), pageResult.getSize(), pageResult.getTotalElements(), pageResult.getTotalPages());
+    }
+
+    private UserResponse toUserResponse(User user) {
+        UserProfile profile = user.getProfile();
+        return new UserResponse(
+                user.getUserId(),
+                user.getUsername(),
+                user.getRole(),
+                profile != null ? profile.getFirstName() : null,
+                profile != null ? profile.getLastName() : null,
+                profile != null ? profile.getEmail() : null,
+                profile != null ? profile.getContactNumber() : null,
+                profile != null ? profile.getDateOfBirth() : null,
+                user.getOnboardingDate(),
+                profile != null ? profile.getStatus() : null);
     }
 
     private static RegisterUserResponse toResponse(User user, UserProfile profile) {

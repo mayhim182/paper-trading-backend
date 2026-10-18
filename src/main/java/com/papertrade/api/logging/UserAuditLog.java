@@ -28,4 +28,14 @@ public class UserAuditLog {
                 updatedByAdminId,
                 updatedFields);
     }
+
+    public void usersListed(Long requestedByAdminId, int page, int size, long totalElements, int filterCount) {
+        log.info(
+                "event=user.list requestedBy={} page={} size={} totalElements={} filterCount={}",
+                requestedByAdminId,
+                page,
+                size,
+                totalElements,
+                filterCount);
+    }
 }
