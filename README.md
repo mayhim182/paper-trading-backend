@@ -90,6 +90,12 @@ Protected routes require header: `Authorization: Bearer <token>`.
 
 Roles: `USER`, `ADMIN`. `@PreAuthorize` is enabled for future admin APIs.
 
+### Users (admin)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/users` | List users (id, username, role, profile status) |
+
 ### Purse (per user)
 
 | Method | Path | Description |
