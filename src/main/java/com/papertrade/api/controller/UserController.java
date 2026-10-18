@@ -1,12 +1,15 @@
 package com.papertrade.api.controller;
 
+import com.papertrade.api.model.PatchUserRequest;
 import com.papertrade.api.model.RegisterUserRequest;
 import com.papertrade.api.model.RegisterUserResponse;
 import com.papertrade.api.security.SecurityUtils;
-import com.papertrade.api.service.UserRegistrationService;
+import com.papertrade.api.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,16 +19,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/users")
 public class UserController {
 
-    private final UserRegistrationService userRegistrationService;
+    private final UserService userService;
 
-    public UserController(UserRegistrationService userRegistrationService) {
-        this.userRegistrationService = userRegistrationService;
+    public UserController(UserService userService) {
+        this.userService = userService;
     }
 
     @PostMapping
     public ResponseEntity<RegisterUserResponse> register(@Valid @RequestBody RegisterUserRequest request) {
         Long adminUserId = SecurityUtils.currentUserId();
-        RegisterUserResponse response = userRegistrationService.register(request, adminUserId);
+        RegisterUserResponse response = userService.register(request, adminUserId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PatchMapping("/{userId}")
+    public RegisterUserResponse patchUser(@PathVariable Long userId, @Valid @RequestBody PatchUserRequest request) {
+        Long adminUserId = SecurityUtils.currentUserId();
+        return userService.patchUser(userId, request, adminUserId);
     }
 }

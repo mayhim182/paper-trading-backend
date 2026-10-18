@@ -20,4 +20,12 @@ public class UserAuditLog {
     public void registrationRejected(String username, String reason) {
         log.warn("event=user.registration.rejected username={} reason={}", username, reason);
     }
+
+    public void userUpdated(Long userId, Long updatedByAdminId, String updatedFields) {
+        log.info(
+                "event=user.updated userId={} updatedBy={} fields={}",
+                userId,
+                updatedByAdminId,
+                updatedFields);
+    }
 }

@@ -2,6 +2,8 @@ package com.papertrade.api.web;
 
 import com.papertrade.api.constant.ApplicationConstants;
 import com.papertrade.api.exception.DuplicateUsernameException;
+import com.papertrade.api.exception.EmptyPatchRequestException;
+import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
 import com.papertrade.api.purse.PurseImportException;
@@ -59,6 +61,17 @@ public class ApiExceptionHandler {
     ResponseEntity<Map<String, String>> handleDuplicateUsername(DuplicateUsernameException ex) {
         log.debug("event=user.registration.conflict message={}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Username already exists"));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleUserNotFound(UserNotFoundException ex) {
+        log.debug("event=user.not_found message={}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "User not found"));
+    }
+
+    @ExceptionHandler(EmptyPatchRequestException.class)
+    ResponseEntity<Map<String, String>> handleEmptyPatch(EmptyPatchRequestException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -1,5 +1,6 @@
 package com.papertrade.api.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -45,6 +46,66 @@ class UserControllerIntegrationTest {
                 .andExpect(jsonPath("$.firstName").value("Jane"))
                 .andExpect(jsonPath("$.lastName").value("Doe"))
                 .andExpect(jsonPath("$.status").value("active"));
+    }
+
+    @Test
+    void adminCanPatchUserFields() throws Exception {
+        String token = adminAccessToken();
+        MvcResult created = mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRegistrationBody("trader-patch")))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long userId = JsonPath.read(created.getResponse().getContentAsString(), "$.userId", Long.class);
+
+        mockMvc.perform(patch("/users/" + userId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Janet",
+                                  "status": "inactive"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(userId))
+                .andExpect(jsonPath("$.firstName").value("Janet"))
+                .andExpect(jsonPath("$.lastName").value("Doe"))
+                .andExpect(jsonPath("$.status").value("inactive"));
+    }
+
+    @Test
+    void patchUserNotFoundReturnsNotFound() throws Exception {
+        String token = adminAccessToken();
+
+        mockMvc.perform(patch("/users/999999")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\": \"X\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found"));
+    }
+
+    @Test
+    void patchUserWithEmptyBodyReturnsBadRequest() throws Exception {
+        String token = adminAccessToken();
+        MvcResult created = mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRegistrationBody("trader-empty-patch")))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long userId = JsonPath.read(created.getResponse().getContentAsString(), "$.userId", Long.class);
+
+        mockMvc.perform(patch("/users/" + userId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("At least one field must be provided"));
     }
 
     @Test

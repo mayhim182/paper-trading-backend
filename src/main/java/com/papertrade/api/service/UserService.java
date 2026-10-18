@@ -5,25 +5,30 @@ import com.papertrade.api.domain.UserProfile;
 import com.papertrade.api.enums.Role;
 import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.exception.DuplicateUsernameException;
+import com.papertrade.api.exception.EmptyPatchRequestException;
+import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.logging.UserAuditLog;
+import com.papertrade.api.model.PatchUserRequest;
 import com.papertrade.api.model.RegisterUserRequest;
 import com.papertrade.api.model.RegisterUserResponse;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserRegistrationService {
+public class UserService {
 
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserAuditLog userAuditLog;
 
-    public UserRegistrationService(
+    public UserService(
             UserRepository userRepository,
             UserProfileRepository userProfileRepository,
             PasswordEncoder passwordEncoder,
@@ -64,6 +69,58 @@ public class UserRegistrationService {
 
         userAuditLog.userOnboarded(user.getUserId(), user.getUsername(), onboardedByAdminId);
 
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public RegisterUserResponse patchUser(Long userId, PatchUserRequest request, Long updatedByAdminId) {
+        if (!request.hasAnyUpdate()) {
+            throw new EmptyPatchRequestException();
+        }
+
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        UserProfile profile = userProfileRepository
+                .findByUser_UserId(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+
+        List<String> updatedFields = new ArrayList<>();
+        if (request.password() != null) {
+            user.setPassword(passwordEncoder.encode(request.password()));
+            updatedFields.add("password");
+        }
+        if (request.firstName() != null) {
+            profile.setFirstName(request.firstName().trim());
+            updatedFields.add("firstName");
+        }
+        if (request.lastName() != null) {
+            profile.setLastName(request.lastName().trim());
+            updatedFields.add("lastName");
+        }
+        if (request.dateOfBirth() != null) {
+            profile.setDateOfBirth(request.dateOfBirth());
+            updatedFields.add("dateOfBirth");
+        }
+        if (request.contactNumber() != null) {
+            profile.setContactNumber(normalizeOptional(request.contactNumber()));
+            updatedFields.add("contactNumber");
+        }
+        if (request.email() != null) {
+            profile.setEmail(normalizeOptional(request.email()));
+            updatedFields.add("email");
+        }
+        if (request.status() != null) {
+            profile.setStatus(request.status());
+            updatedFields.add("status");
+        }
+
+        userRepository.save(user);
+        userProfileRepository.save(profile);
+        userAuditLog.userUpdated(userId, updatedByAdminId, String.join(",", updatedFields));
+
+        return toResponse(user, profile);
+    }
+
+    private static RegisterUserResponse toResponse(User user, UserProfile profile) {
         return new RegisterUserResponse(
                 user.getUserId(),
                 user.getUsername(),
