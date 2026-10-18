@@ -1,6 +1,7 @@
 package com.papertrade.api.web;
 
 import com.papertrade.api.constant.ApplicationConstants;
+import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
 import com.papertrade.api.purse.PurseImportException;
@@ -52,6 +53,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PurseImportException.class)
     ResponseEntity<Map<String, String>> handlePurseImport(PurseImportException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateUsernameException.class)
+    ResponseEntity<Map<String, String>> handleDuplicateUsername(DuplicateUsernameException ex) {
+        log.debug("event=user.registration.conflict message={}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Username already exists"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
