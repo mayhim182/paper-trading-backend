@@ -11,6 +11,7 @@ import com.papertrade.api.logging.UserAuditLog;
 import com.papertrade.api.model.PatchUserRequest;
 import com.papertrade.api.model.RegisterUserRequest;
 import com.papertrade.api.model.RegisterUserResponse;
+import com.papertrade.api.model.UpdateUserRequest;
 import com.papertrade.api.model.UserListResponse;
 import com.papertrade.api.model.UserResponse;
 import com.papertrade.api.repository.UserProfileRepository;
@@ -137,6 +138,37 @@ public class UserService {
         userRepository.save(user);
         userProfileRepository.save(profile);
         userAuditLog.userUpdated(userId, updatedByAdminId, String.join(",", updatedFields));
+
+        return toResponse(user, profile);
+    }
+
+    @Transactional(readOnly = true)
+    public RegisterUserResponse getUser(Long userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        UserProfile profile = userProfileRepository
+                .findByUser_UserId(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public RegisterUserResponse replaceUser(Long userId, UpdateUserRequest request, Long updatedByAdminId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        UserProfile profile = userProfileRepository
+                .findByUser_UserId(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+
+        user.setPassword(passwordEncoder.encode(request.password()));
+        profile.setFirstName(request.firstName().trim());
+        profile.setLastName(request.lastName().trim());
+        profile.setDateOfBirth(request.dateOfBirth());
+        profile.setContactNumber(normalizeOptional(request.contactNumber()));
+        profile.setEmail(normalizeOptional(request.email()));
+        profile.setStatus(request.status());
+
+        userRepository.save(user);
+        userProfileRepository.save(profile);
+        userAuditLog.userUpdated(userId, updatedByAdminId, "full_replace");
 
         return toResponse(user, profile);
     }

@@ -11,11 +11,9 @@ public record PatchUserRequest(
         @Size(min = 8, max = 128)
         String password,
 
-        @NotBlank
         @Size(max = 255)
         String firstName,
 
-        @NotBlank
         @Size(max = 255)
         String lastName,
 

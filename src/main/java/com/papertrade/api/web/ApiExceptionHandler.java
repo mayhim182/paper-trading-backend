@@ -7,7 +7,9 @@ import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
+import com.papertrade.api.asset.AssetNotFoundException;
 import com.papertrade.api.purse.PurseImportException;
+import com.papertrade.api.trade.TradeValidationException;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +58,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PurseImportException.class)
     ResponseEntity<Map<String, String>> handlePurseImport(PurseImportException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(TradeValidationException.class)
+    ResponseEntity<Map<String, String>> handleTradeValidation(TradeValidationException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(AssetNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleAssetNotFound(AssetNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
     }
 
     @ExceptionHandler(DuplicateUsernameException.class)

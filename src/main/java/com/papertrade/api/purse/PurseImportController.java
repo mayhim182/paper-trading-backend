@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import com.papertrade.api.purse.dto.PurseImportListResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +29,12 @@ public class PurseImportController {
     public ResponseEntity<PurseImportResponse> importPurse(@RequestParam("file") MultipartFile file) {
         PurseImportResponse response = purseImportService.submitImport(file, SecurityUtils.currentUserId());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+    }
+
+    @GetMapping("/imports")
+    public PurseImportListResponse listImports(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return purseImportService.listImports(page, size);
     }
 
     @GetMapping("/imports/{importId}")

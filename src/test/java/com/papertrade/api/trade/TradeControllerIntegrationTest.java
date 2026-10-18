@@ -1,0 +1,112 @@
+package com.papertrade.api.trade;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.JsonPath;
+import com.papertrade.api.purse.PurseImportWorker;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class TradeControllerIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private PurseImportWorker purseImportWorker;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void buyTradeUpdatesPurseAndHoldings() throws Exception {
+        String token = adminToken();
+
+        MvcResult assetResult = mockMvc.perform(post("/assets/sync")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assetNames\":[\"TESTCO\"]}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Number assetId = JsonPath.read(assetResult.getResponse().getContentAsString(), "$[0].assetId");
+
+        MvcResult userResult = mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "trade-user-buy",
+                                  "password": "password123",
+                                  "firstName": "T",
+                                  "lastName": "U",
+                                  "dateOfBirth": "1990-01-01",
+                                  "status": "active"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number userIdNum = JsonPath.read(userResult.getResponse().getContentAsString(), "$.userId");
+        long userId = userIdNum.longValue();
+
+        MvcResult importResult = mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
+                                        "/users/purse/import")
+                                .file(new MockMultipartFile(
+                                        "file",
+                                        "purse.csv",
+                                        "text/csv",
+                                        "username,transaction_type,amount,comment\ntrade-user-buy,CASH_IN,1000.00,seed\n"
+                                                .getBytes()))
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+        JsonNode importBody = objectMapper.readTree(importResult.getResponse().getContentAsString());
+        purseImportWorker.processImport(UUID.fromString(importBody.get("importId").asText()));
+
+        mockMvc.perform(post("/users/" + userId + "/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetId": %d,
+                                  "side": "BUY",
+                                  "quantity": "10",
+                                  "transactionAmount": "500.00"
+                                }
+                                """
+                                .formatted(assetId.longValue())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.transactionType").value("BUY"));
+
+        mockMvc.perform(get("/users/" + userId + "/holdings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].quantity").value(10));
+
+        mockMvc.perform(get("/users/" + userId + "/purse").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentBalance").value(500.0));
+    }
+
+    private String adminToken() throws Exception {
+        MvcResult login = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"test-admin-password\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        return JsonPath.read(login.getResponse().getContentAsString(), "$.accessToken");
+    }
+}

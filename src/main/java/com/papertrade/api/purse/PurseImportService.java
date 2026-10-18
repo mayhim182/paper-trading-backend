@@ -4,12 +4,17 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.papertrade.api.domain.PurseImport;
 import com.papertrade.api.domain.PurseImportStatus;
+import com.papertrade.api.purse.dto.PurseImportListResponse;
 import com.papertrade.api.purse.dto.PurseImportResponse;
+import com.papertrade.api.purse.dto.PurseImportSummaryResponse;
 import com.papertrade.api.purse.model.PurseImportResultDocument;
 import com.papertrade.api.repository.PurseImportRepository;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,6 +72,23 @@ public class PurseImportService {
 
         purseImportRepository.save(importJob);
         return toResponse(importJob, document);
+    }
+
+    @Transactional(readOnly = true)
+    public PurseImportListResponse listImports(int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        Page<PurseImport> result = purseImportRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, safeSize));
+        List<PurseImportSummaryResponse> content = result.getContent().stream()
+                .map(job -> new PurseImportSummaryResponse(
+                        job.getImportId(),
+                        job.getStatus(),
+                        job.getFileName(),
+                        job.getUploadedBy(),
+                        job.getCreatedAt(),
+                        job.getFinishedAt()))
+                .toList();
+        return new PurseImportListResponse(
+                content, result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
 
     @Transactional(readOnly = true)

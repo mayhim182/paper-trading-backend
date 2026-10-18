@@ -126,7 +126,8 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
 
-        Long userId = JsonPath.read(created.getResponse().getContentAsString(), "$.userId", Long.class);
+        Number userIdNum = JsonPath.read(created.getResponse().getContentAsString(), "$.userId");
+        long userId = userIdNum.longValue();
 
         mockMvc.perform(patch("/users/" + userId)
                         .header("Authorization", "Bearer " + token)
@@ -166,7 +167,8 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
 
-        Long userId = JsonPath.read(created.getResponse().getContentAsString(), "$.userId", Long.class);
+        Number userIdNum = JsonPath.read(created.getResponse().getContentAsString(), "$.userId");
+        long userId = userIdNum.longValue();
 
         mockMvc.perform(patch("/users/" + userId)
                         .header("Authorization", "Bearer " + token)
