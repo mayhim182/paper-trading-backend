@@ -142,6 +142,17 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public UserResponse getUserById(Long userId, Long requestedByAdminId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        UserProfile profile = userProfileRepository
+                .findByUser_UserId(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+        user.setProfile(profile);
+        userAuditLog.userViewed(userId, requestedByAdminId);
+        return toUserResponse(user);
+    }
+
+    @Transactional(readOnly = true)
     public UserListResponse listUsers(HttpServletRequest request, int page, int size, Long requestedByAdminId) {
         UserListQuery query = userListQueryParser.parse(request, page, size);
         userListQueryValidator.validate(query);
@@ -165,6 +176,7 @@ public class UserService {
                 profile != null ? profile.getContactNumber() : null,
                 profile != null ? profile.getDateOfBirth() : null,
                 user.getOnboardingDate(),
+                user.getOnboardedBy(),
                 profile != null ? profile.getStatus() : null);
     }
 

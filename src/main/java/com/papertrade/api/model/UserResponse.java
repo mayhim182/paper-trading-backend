@@ -15,4 +15,5 @@ public record UserResponse(
         String phoneNumber,
         LocalDate dob,
         Instant createdAt,
+        Long createdBy,
         UserStatus status) {}

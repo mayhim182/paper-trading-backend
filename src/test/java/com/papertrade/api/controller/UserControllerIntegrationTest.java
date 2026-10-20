@@ -117,6 +117,40 @@ class UserControllerIntegrationTest {
     }
 
     @Test
+    void getUserByIdWithoutTokenReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/users/1")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCanGetUserById() throws Exception {
+        String token = adminAccessToken();
+        MvcResult created = mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRegistrationBody("trader-get-by-id")))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        long userId = userIdFrom(created);
+
+        mockMvc.perform(get("/users/" + userId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(userId))
+                .andExpect(jsonPath("$.username").value("trader-get-by-id"))
+                .andExpect(jsonPath("$.firstName").value("Jane"))
+                .andExpect(jsonPath("$.phoneNumber").value("+1-555-0100"));
+    }
+
+    @Test
+    void getUserByIdNotFoundReturnsNotFound() throws Exception {
+        String token = adminAccessToken();
+
+        mockMvc.perform(get("/users/999999").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found"));
+    }
+
+    @Test
     void adminCanPatchUserFields() throws Exception {
         String token = adminAccessToken();
         MvcResult created = mockMvc.perform(post("/users")
@@ -126,7 +160,7 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
 
-        Long userId = JsonPath.read(created.getResponse().getContentAsString(), "$.userId", Long.class);
+        long userId = userIdFrom(created);
 
         mockMvc.perform(patch("/users/" + userId)
                         .header("Authorization", "Bearer " + token)
@@ -166,7 +200,7 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
 
-        Long userId = JsonPath.read(created.getResponse().getContentAsString(), "$.userId", Long.class);
+        long userId = userIdFrom(created);
 
         mockMvc.perform(patch("/users/" + userId)
                         .header("Authorization", "Bearer " + token)
@@ -202,6 +236,10 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return JsonPath.read(loginResult.getResponse().getContentAsString(), "$.accessToken");
+    }
+
+    private static long userIdFrom(MvcResult result) throws Exception {
+        return ((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.userId")).longValue();
     }
 
     private static String validRegistrationBody(String username) {
