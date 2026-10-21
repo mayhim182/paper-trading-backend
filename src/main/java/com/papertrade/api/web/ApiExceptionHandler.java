@@ -1,6 +1,8 @@
 package com.papertrade.api.web;
 
 import com.papertrade.api.constant.ApplicationConstants;
+import com.papertrade.api.exception.AssetNotFoundException;
+import com.papertrade.api.exception.DuplicateAssetIdentifierException;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
 import com.papertrade.api.exception.InvalidUserListQueryException;
@@ -64,10 +66,22 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Username already exists"));
     }
 
+    @ExceptionHandler(DuplicateAssetIdentifierException.class)
+    ResponseEntity<Map<String, String>> handleDuplicateAssetIdentifier(DuplicateAssetIdentifierException ex) {
+        log.debug("event=asset.creation.conflict message={}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Asset identifier already exists"));
+    }
+
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<Map<String, String>> handleUserNotFound(UserNotFoundException ex) {
         log.debug("event=user.not_found message={}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "User not found"));
+    }
+
+    @ExceptionHandler(AssetNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleAssetNotFound(AssetNotFoundException ex) {
+        log.debug("event=asset.not_found message={}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Asset not found"));
     }
 
     @ExceptionHandler(EmptyPatchRequestException.class)
