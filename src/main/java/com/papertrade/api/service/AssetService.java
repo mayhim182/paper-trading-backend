@@ -5,13 +5,24 @@ import com.papertrade.api.enums.AssetStatus;
 import com.papertrade.api.exception.AssetNotFoundException;
 import com.papertrade.api.exception.DuplicateAssetIdentifierException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
+import com.papertrade.api.asset.query.AssetListQuery;
+import com.papertrade.api.asset.query.AssetListQueryParser;
+import com.papertrade.api.asset.query.AssetListQueryValidator;
+import com.papertrade.api.asset.query.AssetListSortMapper;
+import com.papertrade.api.asset.query.AssetSpecificationBuilder;
 import com.papertrade.api.logging.AssetAuditLog;
+import com.papertrade.api.model.AssetListResponse;
 import com.papertrade.api.model.AssetResponse;
 import com.papertrade.api.model.CreateAssetRequest;
 import com.papertrade.api.model.PatchAssetRequest;
 import com.papertrade.api.repository.AssetRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +31,21 @@ public class AssetService {
 
     private final AssetRepository assetRepository;
     private final AssetAuditLog assetAuditLog;
+    private final AssetSpecificationBuilder assetSpecificationBuilder;
+    private final AssetListQueryParser assetListQueryParser;
+    private final AssetListQueryValidator assetListQueryValidator;
 
-    public AssetService(AssetRepository assetRepository, AssetAuditLog assetAuditLog) {
+    public AssetService(
+            AssetRepository assetRepository,
+            AssetAuditLog assetAuditLog,
+            AssetSpecificationBuilder assetSpecificationBuilder,
+            AssetListQueryParser assetListQueryParser,
+            AssetListQueryValidator assetListQueryValidator) {
         this.assetRepository = assetRepository;
         this.assetAuditLog = assetAuditLog;
+        this.assetSpecificationBuilder = assetSpecificationBuilder;
+        this.assetListQueryParser = assetListQueryParser;
+        this.assetListQueryValidator = assetListQueryValidator;
     }
 
     @Transactional
@@ -48,6 +70,28 @@ public class AssetService {
         assetAuditLog.assetCreated(asset.getAssetId(), assetIdentifierSymbol, asset.getAssetType(), createdByAdminId);
 
         return toResponse(asset);
+    }
+
+    @Transactional(readOnly = true)
+    public AssetListResponse listAssets(HttpServletRequest request, int page, int size, Long requestedByAdminId) {
+        AssetListQuery query = assetListQueryParser.parse(request, page, size);
+        
+        assetListQueryValidator.validate(query);
+        
+        Specification<Asset> specification = assetSpecificationBuilder.build(query);
+        Pageable pageable = PageRequest.of(query.page(), query.size(), AssetListSortMapper.toSort(query.sorts()));
+        Page<Asset> pageResult = assetRepository.findAll(specification, pageable);
+        
+        assetAuditLog.assetsListed(requestedByAdminId, query.page(), query.size(), pageResult.getTotalElements(), query.filters().size());
+        
+        List<AssetResponse> content = pageResult.getContent().stream().map(AssetService::toResponse).toList();
+        
+        return new AssetListResponse(
+                content,
+                pageResult.getNumber(),
+                pageResult.getSize(),
+                pageResult.getTotalElements(),
+                pageResult.getTotalPages());
     }
 
     @Transactional(readOnly = true)

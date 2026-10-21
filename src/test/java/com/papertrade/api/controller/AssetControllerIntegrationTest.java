@@ -1,5 +1,6 @@
 package com.papertrade.api.controller;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -68,6 +69,72 @@ class AssetControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"assetName\":\"Foo\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listAssetsWithoutTokenReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/assets")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCanListAssetsWithPagination() throws Exception {
+        String token = adminAccessToken();
+
+        mockMvc.perform(get("/assets").header("Authorization", "Bearer " + token).param("page", "0").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").isNumber());
+    }
+
+    @Test
+    void listAssetsWithUnknownFilterFieldReturnsBadRequest() throws Exception {
+        String token = adminAccessToken();
+
+        mockMvc.perform(get("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[isin][eq]", "INE123"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Unknown filter field: isin"));
+    }
+
+    @Test
+    void listAssetsWithUnsupportedOperatorReturnsBadRequest() throws Exception {
+        String token = adminAccessToken();
+
+        mockMvc.perform(get("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[assetName][gt]", "Infosys"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Operator gt is not allowed for field: assetName"));
+    }
+
+    @Test
+    void listAssetsWithContainsFilterReturnsMatchingAssets() throws Exception {
+        String token = adminAccessToken();
+        mockMvc.perform(post("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCreateBody("LIST-FILTER", "Unique Asset Name For List", "EQUITY", "99.99")))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[assetName][contains]", "Unique Asset"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].assetIdentifierSymbol", hasItem("LIST-FILTER")));
+    }
+
+    @Test
+    void listAssetsWithSortDirectionCommaSyntax() throws Exception {
+        String token = adminAccessToken();
+
+        mockMvc.perform(get("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .param("sort", "assetName,asc")
+                        .param("size", "5"))
+                .andExpect(status().isOk());
     }
 
     @Test

@@ -33,4 +33,14 @@ public class AssetAuditLog {
     public void assetUpdated(Long assetId, Long updatedByAdminId, String updatedFields) {
         log.info("event=asset.updated assetId={} updatedBy={} fields={}", assetId, updatedByAdminId, updatedFields);
     }
+
+    public void assetsListed(Long requestedByAdminId, int page, int size, long totalElements, int filterCount) {
+        log.info(
+                "event=asset.list requestedBy={} page={} size={} totalElements={} filterCount={}",
+                requestedByAdminId,
+                page,
+                size,
+                totalElements,
+                filterCount);
+    }
 }

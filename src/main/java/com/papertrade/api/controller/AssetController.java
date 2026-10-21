@@ -1,10 +1,12 @@
 package com.papertrade.api.controller;
 
+import com.papertrade.api.model.AssetListResponse;
 import com.papertrade.api.model.AssetResponse;
 import com.papertrade.api.model.CreateAssetRequest;
 import com.papertrade.api.model.PatchAssetRequest;
 import com.papertrade.api.security.SecurityUtils;
 import com.papertrade.api.service.AssetService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -24,6 +27,15 @@ public class AssetController {
 
     public AssetController(AssetService assetService) {
         this.assetService = assetService;
+    }
+
+    @GetMapping
+    public AssetListResponse listAssets(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        Long adminUserId = SecurityUtils.currentUserId();
+        return assetService.listAssets(request, page, size, adminUserId);
     }
 
     @GetMapping("/{assetId}")
