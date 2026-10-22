@@ -10,6 +10,7 @@ import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
+import com.papertrade.api.exception.AssetImportException;
 import com.papertrade.api.purse.PurseImportException;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -58,6 +59,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(PurseImportException.class)
     ResponseEntity<Map<String, String>> handlePurseImport(PurseImportException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(AssetImportException.class)
+    ResponseEntity<Map<String, String>> handleAssetImport(AssetImportException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 

@@ -43,4 +43,13 @@ public class AssetAuditLog {
                 totalElements,
                 filterCount);
     }
+
+    public void assetImportsListed(Long requestedByAdminId, int page, int size, long totalElements) {
+        log.info(
+                "event=asset.import.list requestedBy={} page={} size={} totalElements={}",
+                requestedByAdminId,
+                page,
+                size,
+                totalElements);
+    }
 }
