@@ -11,6 +11,8 @@ public class PaperTradeProperties {
     private Jwt jwt = new Jwt();
     private PurseImport purseImport = new PurseImport();
     private UserList userList = new UserList();
+    private AssetList assetList = new AssetList();
+    private AssetImport assetImport = new AssetImport();
 
     public Cors getCors() {
         return cors;
@@ -50,6 +52,22 @@ public class PaperTradeProperties {
 
     public void setUserList(UserList userList) {
         this.userList = userList;
+    }
+
+    public AssetList getAssetList() {
+        return assetList;
+    }
+
+    public void setAssetList(AssetList assetList) {
+        this.assetList = assetList;
+    }
+
+    public AssetImport getAssetImport() {
+        return assetImport;
+    }
+
+    public void setAssetImport(AssetImport assetImport) {
+        this.assetImport = assetImport;
     }
 
     public static class Cors {
@@ -193,6 +211,84 @@ public class PaperTradeProperties {
 
         public void setMaxSortFields(int maxSortFields) {
             this.maxSortFields = maxSortFields;
+        }
+    }
+
+    public static class AssetList {
+        private int maxPageSize = 100;
+        private int maxFilters = 10;
+        private int maxSortFields = 3;
+
+        public int getMaxPageSize() {
+            return maxPageSize;
+        }
+
+        public void setMaxPageSize(int maxPageSize) {
+            this.maxPageSize = maxPageSize;
+        }
+
+        public int getMaxFilters() {
+            return maxFilters;
+        }
+
+        public void setMaxFilters(int maxFilters) {
+            this.maxFilters = maxFilters;
+        }
+
+        public int getMaxSortFields() {
+            return maxSortFields;
+        }
+
+        public void setMaxSortFields(int maxSortFields) {
+            this.maxSortFields = maxSortFields;
+        }
+    }
+
+    public static class AssetImport {
+        private String storageDirectory = System.getProperty("java.io.tmpdir") + "/paper-trade/asset-imports";
+        private int maxRows = 10_000;
+        private long pollDelayMs = 3_000;
+        private int staleProcessingMinutes = 30;
+        private boolean pollerEnabled = true;
+
+        public String getStorageDirectory() {
+            return storageDirectory;
+        }
+
+        public void setStorageDirectory(String storageDirectory) {
+            this.storageDirectory = storageDirectory;
+        }
+
+        public int getMaxRows() {
+            return maxRows;
+        }
+
+        public void setMaxRows(int maxRows) {
+            this.maxRows = maxRows;
+        }
+
+        public long getPollDelayMs() {
+            return pollDelayMs;
+        }
+
+        public void setPollDelayMs(long pollDelayMs) {
+            this.pollDelayMs = pollDelayMs;
+        }
+
+        public int getStaleProcessingMinutes() {
+            return staleProcessingMinutes;
+        }
+
+        public void setStaleProcessingMinutes(int staleProcessingMinutes) {
+            this.staleProcessingMinutes = staleProcessingMinutes;
+        }
+
+        public boolean isPollerEnabled() {
+            return pollerEnabled;
+        }
+
+        public void setPollerEnabled(boolean pollerEnabled) {
+            this.pollerEnabled = pollerEnabled;
         }
     }
 }

@@ -12,5 +12,5 @@ public interface PurseImportRepository extends JpaRepository<PurseImport, UUID> 
 
     List<PurseImport> findByStatusOrderByCreatedAtAsc(PurseImportStatus status);
 
-    Page<PurseImport> findAllByOrderByCreatedAtDesc(Pageable pageable);
+    Page<PurseImport> findAll(Pageable pageable);
 }

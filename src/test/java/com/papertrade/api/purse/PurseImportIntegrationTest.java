@@ -98,6 +98,47 @@ class PurseImportIntegrationTest {
                 .isEqualByComparingTo("1000.00");
     }
 
+    @Test
+    void adminCanListPurseImportHistoryNewestFirst() throws Exception {
+        String token = adminToken();
+        String csvHeader = "username,transaction_type,amount,comment\n";
+
+        mockMvc.perform(multipart("/users/purse/import")
+                        .file(new MockMultipartFile(
+                                "file", "older-purse.csv", "text/csv", csvHeader.getBytes(StandardCharsets.UTF_8)))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(multipart("/users/purse/import")
+                        .file(new MockMultipartFile(
+                                "file", "newer-purse.csv", "text/csv", csvHeader.getBytes(StandardCharsets.UTF_8)))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted());
+
+        MvcResult listResult = mockMvc.perform(get("/users/purse/imports")
+                        .header("Authorization", "Bearer " + token)
+                        .param("page", "0")
+                        .param("size", "100"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        var content = objectMapper.readTree(listResult.getResponse().getContentAsString()).get("content");
+        int newerIndex = -1;
+        int olderIndex = -1;
+        for (int i = 0; i < content.size(); i++) {
+            String fileName = content.get(i).get("fileName").asText();
+            if ("newer-purse.csv".equals(fileName)) {
+                newerIndex = i;
+            }
+            if ("older-purse.csv".equals(fileName)) {
+                olderIndex = i;
+            }
+        }
+        assertThat(newerIndex).isGreaterThanOrEqualTo(0);
+        assertThat(olderIndex).isGreaterThanOrEqualTo(0);
+        assertThat(newerIndex).isLessThan(olderIndex);
+    }
+
     private String adminToken() throws Exception {
         MvcResult loginResult = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -2,9 +2,12 @@ package com.papertrade.api.purse;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.papertrade.api.config.PaperTradeProperties;
 import com.papertrade.api.domain.PurseImport;
 import com.papertrade.api.domain.PurseImportStatus;
-import com.papertrade.api.purse.dto.PurseImportListResponse;
+import com.papertrade.api.exception.InvalidUserListQueryException;
+import com.papertrade.api.purse.dto.PurseImportHistoryItem;
+import com.papertrade.api.purse.dto.PurseImportHistoryListResponse;
 import com.papertrade.api.purse.dto.PurseImportResponse;
 import com.papertrade.api.purse.dto.PurseImportSummaryResponse;
 import com.papertrade.api.purse.model.PurseImportResultDocument;
@@ -13,8 +16,8 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,14 +30,17 @@ public class PurseImportService {
     private final PurseImportRepository purseImportRepository;
     private final PurseImportStorageService storageService;
     private final ObjectMapper objectMapper;
+    private final PaperTradeProperties properties;
 
     public PurseImportService(
             PurseImportRepository purseImportRepository,
             PurseImportStorageService storageService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            PaperTradeProperties properties) {
         this.purseImportRepository = purseImportRepository;
         this.storageService = storageService;
         this.objectMapper = objectMapper;
+        this.properties = properties;
     }
 
     @Transactional
@@ -97,6 +103,43 @@ public class PurseImportService {
                 .findById(importId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Import not found"));
         return toResponse(importJob, readDocument(importJob));
+    }
+
+    @Transactional(readOnly = true)
+    public PurseImportHistoryListResponse listImportHistory(int page, int size) {
+        int maxPageSize = properties.getUserList().getMaxPageSize();
+        if (page < 0) {
+            throw new InvalidUserListQueryException("Page index must be greater than or equal to 0");
+        }
+        if (size < 1 || size > maxPageSize) {
+            throw new InvalidUserListQueryException("Page size must be between 1 and " + maxPageSize);
+        }
+
+        var pageResult = purseImportRepository.findAll(
+                PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"))));
+        var content = pageResult.getContent().stream()
+                .map(job -> toHistoryItem(job, readDocument(job)))
+                .toList();
+        return new PurseImportHistoryListResponse(
+                content,
+                pageResult.getNumber(),
+                pageResult.getSize(),
+                pageResult.getTotalElements(),
+                pageResult.getTotalPages());
+    }
+
+    private static PurseImportHistoryItem toHistoryItem(PurseImport importJob, PurseImportResultDocument document) {
+        return new PurseImportHistoryItem(
+                importJob.getImportId(),
+                importJob.getStatus(),
+                importJob.getFileName(),
+                importJob.getUploadedBy(),
+                importJob.getCreatedAt(),
+                importJob.getStartedAt(),
+                importJob.getFinishedAt(),
+                document.getFatalError(),
+                document.getProgress(),
+                document.getSummary());
     }
 
     private PurseImportResponse toResponse(PurseImport importJob, PurseImportResultDocument document) {

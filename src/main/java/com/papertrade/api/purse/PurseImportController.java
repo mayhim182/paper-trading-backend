@@ -1,5 +1,6 @@
 package com.papertrade.api.purse;
 
+import com.papertrade.api.purse.dto.PurseImportHistoryListResponse;
 import com.papertrade.api.purse.dto.PurseImportResponse;
 import com.papertrade.api.security.SecurityUtils;
 import java.util.UUID;
@@ -32,9 +33,9 @@ public class PurseImportController {
     }
 
     @GetMapping("/imports")
-    public PurseImportListResponse listImports(
+    public PurseImportHistoryListResponse listImports(
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return purseImportService.listImports(page, size);
+        return purseImportService.listImportHistory(page, size);
     }
 
     @GetMapping("/imports/{importId}")

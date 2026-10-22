@@ -1,13 +1,16 @@
 package com.papertrade.api.web;
 
 import com.papertrade.api.constant.ApplicationConstants;
+import com.papertrade.api.exception.AssetNotFoundException;
+import com.papertrade.api.exception.DuplicateAssetIdentifierException;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
+import com.papertrade.api.exception.InvalidAssetListQueryException;
 import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
-import com.papertrade.api.asset.AssetNotFoundException;
+import com.papertrade.api.exception.AssetImportException;
 import com.papertrade.api.purse.PurseImportException;
 import com.papertrade.api.trade.TradeValidationException;
 import java.util.Map;
@@ -60,14 +63,9 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 
-    @ExceptionHandler(TradeValidationException.class)
-    ResponseEntity<Map<String, String>> handleTradeValidation(TradeValidationException ex) {
+    @ExceptionHandler(AssetImportException.class)
+    ResponseEntity<Map<String, String>> handleAssetImport(AssetImportException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(AssetNotFoundException.class)
-    ResponseEntity<Map<String, String>> handleAssetNotFound(AssetNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
     }
 
     @ExceptionHandler(DuplicateUsernameException.class)
@@ -76,10 +74,22 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Username already exists"));
     }
 
+    @ExceptionHandler(DuplicateAssetIdentifierException.class)
+    ResponseEntity<Map<String, String>> handleDuplicateAssetIdentifier(DuplicateAssetIdentifierException ex) {
+        log.debug("event=asset.creation.conflict message={}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Asset identifier already exists"));
+    }
+
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<Map<String, String>> handleUserNotFound(UserNotFoundException ex) {
         log.debug("event=user.not_found message={}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "User not found"));
+    }
+
+    @ExceptionHandler(AssetNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleAssetNotFound(AssetNotFoundException ex) {
+        log.debug("event=asset.not_found message={}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Asset not found"));
     }
 
     @ExceptionHandler(EmptyPatchRequestException.class)
@@ -90,6 +100,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidUserListQueryException.class)
     ResponseEntity<Map<String, String>> handleInvalidUserListQuery(InvalidUserListQueryException ex) {
         log.debug("event=user.list.invalid_query message={}", ex.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidAssetListQueryException.class)
+    ResponseEntity<Map<String, String>> handleInvalidAssetListQuery(InvalidAssetListQueryException ex) {
+        log.debug("event=asset.list.invalid_query message={}", ex.getMessage());
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 
