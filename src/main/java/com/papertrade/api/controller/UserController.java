@@ -4,6 +4,7 @@ import com.papertrade.api.model.PatchUserRequest;
 import com.papertrade.api.model.RegisterUserRequest;
 import com.papertrade.api.model.RegisterUserResponse;
 import com.papertrade.api.model.UserListResponse;
+import com.papertrade.api.model.UserResponse;
 import com.papertrade.api.security.SecurityUtils;
 import com.papertrade.api.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,8 +41,8 @@ public class UserController {
     }
 
     @GetMapping("/{userId}")
-    public RegisterUserResponse getUser(@PathVariable Long userId) {
-        return userService.getUser(userId);
+    public UserResponse getUserById(@PathVariable Long userId) {
+        return userService.getUserById(userId, SecurityUtils.currentUserId());
     }
 
     @PostMapping

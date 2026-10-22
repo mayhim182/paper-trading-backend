@@ -29,6 +29,10 @@ public class UserAuditLog {
                 updatedFields);
     }
 
+    public void userViewed(Long userId, Long requestedByAdminId) {
+        log.info("event=user.viewed userId={} requestedBy={}", userId, requestedByAdminId);
+    }
+
     public void usersListed(Long requestedByAdminId, int page, int size, long totalElements, int filterCount) {
         log.info(
                 "event=user.list requestedBy={} page={} size={} totalElements={} filterCount={}",

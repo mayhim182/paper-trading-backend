@@ -40,7 +40,28 @@ Default dev admin (`PAPER_TRADE_ADMIN_PASSWORD` optional):
 
 ## API surface (admin JWT unless noted)
 
-### Authentication
+```bash
+export PAPER_TRADE_JWT_SECRET="$(openssl rand -base64 48)"
+```
+
+### Auth (JWT + RBAC)
+
+| Method | Path | Access |
+|--------|------|--------|
+| POST | `/auth/login` | Public — returns `accessToken` (Bearer JWT) |
+| POST | `/auth/logout` | Requires `Authorization: Bearer` — revokes JWT (204) |
+
+Protected routes require header: `Authorization: Bearer <token>`.
+
+Roles: `USER`, `ADMIN`. `@PreAuthorize` is enabled for future admin APIs.
+
+### Users (admin)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/users` | List users (id, username, role, profile status) |
+
+### Purse (per user)
 
 | Method | Path | Description |
 |--------|------|-------------|

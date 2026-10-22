@@ -197,6 +197,7 @@ public class UserService {
                 profile != null ? profile.getContactNumber() : null,
                 profile != null ? profile.getDateOfBirth() : null,
                 user.getOnboardingDate(),
+                user.getOnboardedBy(),
                 profile != null ? profile.getStatus() : null);
     }
 
