@@ -1,5 +1,6 @@
 package com.papertrade.api.purse;
 
+import com.papertrade.api.purse.dto.PurseImportHistoryListResponse;
 import com.papertrade.api.purse.dto.PurseImportResponse;
 import com.papertrade.api.security.SecurityUtils;
 import java.util.UUID;
@@ -28,6 +29,12 @@ public class PurseImportController {
     public ResponseEntity<PurseImportResponse> importPurse(@RequestParam("file") MultipartFile file) {
         PurseImportResponse response = purseImportService.submitImport(file, SecurityUtils.currentUserId());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+    }
+
+    @GetMapping("/imports")
+    public PurseImportHistoryListResponse listImports(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return purseImportService.listImportHistory(page, size);
     }
 
     @GetMapping("/imports/{importId}")
