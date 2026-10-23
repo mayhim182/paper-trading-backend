@@ -10,4 +10,6 @@ public interface UserPurseRepository extends JpaRepository<UserPurse, Long> {
     Optional<UserPurse> findFirstByUserIdOrderByPurseEntryIdDesc(Long userId);
 
     List<UserPurse> findByUserIdOrderByPurseEntryIdAsc(Long userId);
+
+    List<UserPurse> findByUserIdAndUpdatedAtBetweenOrderByPurseEntryIdAsc(Long userId, java.time.Instant from, java.time.Instant to);
 }
