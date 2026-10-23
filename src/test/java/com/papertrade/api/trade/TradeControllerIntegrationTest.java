@@ -36,13 +36,20 @@ class TradeControllerIntegrationTest {
     void buyTradeUpdatesPurseAndHoldings() throws Exception {
         String token = adminToken();
 
-        MvcResult assetResult = mockMvc.perform(post("/assets/sync")
+        MvcResult assetResult = mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetNames\":[\"TESTCO\"]}"))
-                .andExpect(status().isOk())
+                        .content("""
+                                {
+                                  "assetIdentifierSymbol": "TESTCO",
+                                  "assetName": "Test Company",
+                                  "assetType": "EQUITY",
+                                  "assetPrice": 50.00
+                                }
+                                """))
+                .andExpect(status().isCreated())
                 .andReturn();
-        Number assetId = JsonPath.read(assetResult.getResponse().getContentAsString(), "$[0].assetId");
+        Number assetId = JsonPath.read(assetResult.getResponse().getContentAsString(), "$.assetId");
 
         MvcResult userResult = mockMvc.perform(post("/users")
                         .header("Authorization", "Bearer " + token)
