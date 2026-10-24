@@ -1,7 +1,7 @@
 package com.papertrade.api.report;
 
 import com.papertrade.api.domain.UserPurse;
-import com.papertrade.api.purse.dto.PurseTransactionResponse;
+import com.papertrade.api.model.response.PurseTransactionResponse;
 import org.springframework.stereotype.Component;
 
 @Component

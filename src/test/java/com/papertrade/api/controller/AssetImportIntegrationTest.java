@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
-import com.papertrade.api.asset.imports.AssetImportWorker;
+import com.papertrade.api.service.asset.imports.AssetImportWorker;
 import com.papertrade.api.enums.AssetStatus;
 import com.papertrade.api.repository.AssetRepository;
 import java.nio.charset.StandardCharsets;

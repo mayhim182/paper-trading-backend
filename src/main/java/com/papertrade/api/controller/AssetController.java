@@ -1,14 +1,13 @@
 package com.papertrade.api.controller;
 
-import com.papertrade.api.asset.imports.AssetImportService;
-import com.papertrade.api.model.AssetImportHistoryListResponse;
-import com.papertrade.api.model.AssetImportResponse;
-import com.papertrade.api.model.AssetListResponse;
-import com.papertrade.api.model.AssetResponse;
-import com.papertrade.api.model.CreateAssetRequest;
-import com.papertrade.api.model.PatchAssetRequest;
+import com.papertrade.api.model.response.AssetImportHistoryListResponse;
+import com.papertrade.api.model.response.AssetImportResponse;
+import com.papertrade.api.model.response.AssetListResponse;
+import com.papertrade.api.model.response.AssetResponse;
+import com.papertrade.api.model.request.CreateAssetRequest;
+import com.papertrade.api.model.request.PatchAssetRequest;
 import com.papertrade.api.security.SecurityUtils;
-import com.papertrade.api.service.AssetService;
+import com.papertrade.api.service.asset.AssetService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -30,11 +29,9 @@ import org.springframework.http.MediaType;
 public class AssetController {
 
     private final AssetService assetService;
-    private final AssetImportService assetImportService;
 
-    public AssetController(AssetService assetService, AssetImportService assetImportService) {
+    public AssetController(AssetService assetService) {
         this.assetService = assetService;
-        this.assetImportService = assetImportService;
     }
 
     @GetMapping
@@ -49,19 +46,19 @@ public class AssetController {
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AssetImportResponse> importAssets(@RequestParam("file") MultipartFile file) {
         Long adminUserId = SecurityUtils.currentUserId();
-        AssetImportResponse response = assetImportService.submitImport(file, adminUserId);
+        AssetImportResponse response = assetService.submitImport(file, adminUserId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
     }
 
     @GetMapping("/imports")
     public AssetImportHistoryListResponse listImports(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         Long adminUserId = SecurityUtils.currentUserId();
-        return assetImportService.listImportHistory(page, size, adminUserId);
+        return assetService.listImportHistory(page, size, adminUserId);
     }
 
     @GetMapping("/imports/{importId}")
     public AssetImportResponse getImport(@PathVariable UUID importId) {
-        return assetImportService.getImport(importId);
+        return assetService.getImport(importId);
     }
 
     @GetMapping("/{assetId}")

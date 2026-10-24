@@ -1,14 +1,20 @@
 package com.papertrade.api.controller;
 
-import com.papertrade.api.model.PatchUserRequest;
-import com.papertrade.api.model.RegisterUserRequest;
-import com.papertrade.api.model.RegisterUserResponse;
-import com.papertrade.api.model.UserListResponse;
-import com.papertrade.api.model.UserResponse;
+import com.papertrade.api.model.response.HoldingResponse;
+import com.papertrade.api.model.request.PatchUserRequest;
+import com.papertrade.api.model.request.RegisterUserRequest;
+import com.papertrade.api.model.response.RegisterUserResponse;
+import com.papertrade.api.model.response.UserListResponse;
+import com.papertrade.api.model.response.UserResponse;
+import com.papertrade.api.model.response.PurseSummaryResponse;
+import com.papertrade.api.model.response.PurseTransactionResponse;
 import com.papertrade.api.security.SecurityUtils;
-import com.papertrade.api.service.UserService;
+import com.papertrade.api.service.purse.UserPurseService;
+import com.papertrade.api.service.user.UserHoldingService;
+import com.papertrade.api.service.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,9 +31,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final UserHoldingService userHoldingService;
+    private final UserPurseService userPurseService;
 
-    public UserController(UserService userService) {
+    public UserController(
+            UserService userService, UserHoldingService userHoldingService, UserPurseService userPurseService) {
         this.userService = userService;
+        this.userHoldingService = userHoldingService;
+        this.userPurseService = userPurseService;
     }
 
     @GetMapping
@@ -41,6 +52,21 @@ public class UserController {
     @GetMapping("/{userId}")
     public UserResponse getUserById(@PathVariable Long userId) {
         return userService.getUserById(userId, SecurityUtils.currentUserId());
+    }
+
+    @GetMapping("/{userId}/holdings")
+    public List<HoldingResponse> getHoldings(@PathVariable Long userId) {
+        return userHoldingService.getHoldings(userId);
+    }
+
+    @GetMapping("/{userId}/purse")
+    public PurseSummaryResponse getPurseSummary(@PathVariable Long userId) {
+        return userPurseService.getSummary(userId);
+    }
+
+    @GetMapping("/{userId}/purse/transactions")
+    public List<PurseTransactionResponse> getPurseTransactions(@PathVariable Long userId) {
+        return userPurseService.getTransactions(userId);
     }
 
     @PostMapping

@@ -2,7 +2,7 @@ package com.papertrade.api.purse;
 
 import com.papertrade.api.config.PaperTradeProperties;
 import com.papertrade.api.domain.PurseImport;
-import com.papertrade.api.domain.PurseImportStatus;
+import com.papertrade.api.enums.PurseImportStatus;
 import com.papertrade.api.repository.PurseImportRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

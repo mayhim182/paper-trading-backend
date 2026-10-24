@@ -1,6 +1,7 @@
 package com.papertrade.api.purse;
 
 import com.papertrade.api.enums.PurseTransactionType;
+import com.papertrade.api.exception.PurseImportException;
 import com.papertrade.api.purse.model.PurseImportParsedRow;
 import java.io.IOException;
 import java.io.Reader;

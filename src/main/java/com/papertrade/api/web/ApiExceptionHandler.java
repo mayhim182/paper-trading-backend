@@ -11,7 +11,7 @@ import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
 import com.papertrade.api.exception.AssetImportException;
-import com.papertrade.api.purse.PurseImportException;
+import com.papertrade.api.exception.PurseImportException;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,7 +1,7 @@
 package com.papertrade.api.repository;
 
 import com.papertrade.api.domain.PurseImport;
-import com.papertrade.api.domain.PurseImportStatus;
+import com.papertrade.api.enums.PurseImportStatus;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;

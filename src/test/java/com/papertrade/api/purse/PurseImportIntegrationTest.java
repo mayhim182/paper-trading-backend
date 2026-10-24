@@ -17,6 +17,7 @@ import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserPurseRepository;
 import com.papertrade.api.repository.UserRepository;
+import com.papertrade.api.service.purse.imports.PurseImportWorker;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
