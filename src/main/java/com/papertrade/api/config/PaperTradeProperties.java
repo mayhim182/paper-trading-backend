@@ -12,6 +12,7 @@ public class PaperTradeProperties {
     private PurseImport purseImport = new PurseImport();
     private UserList userList = new UserList();
     private AssetList assetList = new AssetList();
+    private TradeList tradeList = new TradeList();
     private AssetImport assetImport = new AssetImport();
 
     public Cors getCors() {
@@ -60,6 +61,14 @@ public class PaperTradeProperties {
 
     public void setAssetList(AssetList assetList) {
         this.assetList = assetList;
+    }
+
+    public TradeList getTradeList() {
+        return tradeList;
+    }
+
+    public void setTradeList(TradeList tradeList) {
+        this.tradeList = tradeList;
     }
 
     public AssetImport getAssetImport() {
@@ -185,6 +194,36 @@ public class PaperTradeProperties {
     }
 
     public static class UserList {
+        private int maxPageSize = 100;
+        private int maxFilters = 10;
+        private int maxSortFields = 3;
+
+        public int getMaxPageSize() {
+            return maxPageSize;
+        }
+
+        public void setMaxPageSize(int maxPageSize) {
+            this.maxPageSize = maxPageSize;
+        }
+
+        public int getMaxFilters() {
+            return maxFilters;
+        }
+
+        public void setMaxFilters(int maxFilters) {
+            this.maxFilters = maxFilters;
+        }
+
+        public int getMaxSortFields() {
+            return maxSortFields;
+        }
+
+        public void setMaxSortFields(int maxSortFields) {
+            this.maxSortFields = maxSortFields;
+        }
+    }
+
+    public static class TradeList {
         private int maxPageSize = 100;
         private int maxFilters = 10;
         private int maxSortFields = 3;

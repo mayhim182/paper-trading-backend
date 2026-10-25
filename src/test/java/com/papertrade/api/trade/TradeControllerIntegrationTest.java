@@ -106,6 +106,29 @@ class TradeControllerIntegrationTest {
         mockMvc.perform(get("/users/" + userId + "/purse").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentBalance").value(500.0));
+
+        mockMvc.perform(get("/users/" + userId + "/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[transactionType][eq]", "BUY")
+                        .param("filter[assetId][eq]", String.valueOf(assetId.longValue())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].transactionType").value("BUY"));
+
+        mockMvc.perform(get("/users/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[username][contains]", "trade-user-buy")
+                        .param("filter[assetName][contains]", "Test Company"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].username").value("trade-user-buy"))
+                .andExpect(jsonPath("$.content[0].assetName").value("Test Company"));
+
+        mockMvc.perform(get("/users/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[unknown][eq]", "x"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Unknown filter field: unknown"));
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.papertrade.api.exception.DuplicateAssetIdentifierException;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
 import com.papertrade.api.exception.InvalidAssetListQueryException;
+import com.papertrade.api.exception.InvalidTradeListQueryException;
 import com.papertrade.api.exception.InvalidPurseBalanceListQueryException;
 import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.exception.UserNotFoundException;
@@ -114,6 +115,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidAssetListQueryException.class)
     ResponseEntity<Map<String, String>> handleInvalidAssetListQuery(InvalidAssetListQueryException ex) {
         log.debug("event=asset.list.invalid_query message={}", ex.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidTradeListQueryException.class)
+    ResponseEntity<Map<String, String>> handleInvalidTradeListQuery(InvalidTradeListQueryException ex) {
+        log.debug("event=trade.list.invalid_query message={}", ex.getMessage());
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 

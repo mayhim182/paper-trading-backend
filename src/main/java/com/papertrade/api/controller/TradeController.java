@@ -9,6 +9,7 @@ import com.papertrade.api.service.trade.TradeQueryService;
 import com.papertrade.api.model.request.SubmitTradeRequest;
 import com.papertrade.api.model.response.TradeListResponse;
 import com.papertrade.api.model.response.TransactionResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,8 +40,10 @@ public class TradeController {
 
     @GetMapping("/trades")
     public TradeListResponse listTrades(
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return tradeQueryService.listAll(page, size);
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return tradeQueryService.listAll(request, page, size);
     }
 
     @PostMapping(value = "/trades/import", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -64,8 +67,9 @@ public class TradeController {
     public TradeListResponse listUserTrades(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return tradeQueryService.listForUser(userId, page, size);
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return tradeQueryService.listForUser(userId, request, page, size);
     }
 
     @PostMapping("/{userId}/trades")
