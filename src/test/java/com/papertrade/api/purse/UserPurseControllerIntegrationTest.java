@@ -110,6 +110,12 @@ class UserPurseControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentBalance", closeTo(30.00, 0.001)))
                 .andExpect(jsonPath("$.transactionCount").value(2));
+
+        mockMvc.perform(get("/users/" + client.getUserId() + "/trades").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].transactionType").value("CASH_OUT"))
+                .andExpect(jsonPath("$.content[1].transactionType").value("CASH_IN"));
     }
 
     @Test

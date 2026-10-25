@@ -63,7 +63,6 @@ public class PurseImportWorker {
         }
 
         PurseImportResultDocument document = readDocument(importJob);
-        UUID batchTransactionId = importJob.getImportId();
         Long initiatorId = importJob.getUploadedBy();
 
         try {
@@ -82,7 +81,7 @@ public class PurseImportWorker {
             int failed = 0;
 
             for (PurseImportParsedRow row : rows) {
-                PurseImportRowOutcome outcome = rowProcessor.processRow(batchTransactionId, initiatorId, row);
+                PurseImportRowOutcome outcome = rowProcessor.processRow(UUID.randomUUID(), initiatorId, row);
                 outcomes.add(outcome);
                 processed++;
                 if (outcome.status() == PurseImportRowOutcome.RowStatus.SUCCESS) {

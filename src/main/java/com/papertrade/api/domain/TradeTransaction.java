@@ -22,7 +22,7 @@ public class TradeTransaction {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    @Column(name = "asset_id", nullable = false)
+    @Column(name = "asset_id")
     private Long assetId;
 
     @Enumerated(EnumType.STRING)

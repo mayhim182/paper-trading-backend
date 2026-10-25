@@ -2,5 +2,7 @@ package com.papertrade.api.enums;
 
 public enum TradeTransactionType {
     BUY,
-    SELL
+    SELL,
+    CASH_IN,
+    CASH_OUT
 }

@@ -1,0 +1,1 @@
+ALTER TABLE transactions ALTER COLUMN asset_id DROP NOT NULL;
