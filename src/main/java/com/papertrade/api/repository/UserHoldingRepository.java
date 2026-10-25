@@ -1,17 +1,16 @@
 package com.papertrade.api.repository;
 
 import com.papertrade.api.domain.UserHolding;
-import com.papertrade.api.domain.UserHoldingId;
+import java.math.BigDecimal;
 import java.util.List;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface UserHoldingRepository extends JpaRepository<UserHolding, UserHoldingId> {
+public interface UserHoldingRepository extends JpaRepository<UserHolding, Long> {
 
-    List<UserHolding> findById_UserId(Long userId);
+    List<UserHolding> findByUserIdAndQuantityGreaterThan(Long userId, BigDecimal minQuantity);
 
-    Page<UserHolding> findById_UserId(Long userId, Pageable pageable);
+    List<UserHolding> findByUserIdAndAssetIdAndQuantityGreaterThanOrderByUpdatedAtAsc(
+            Long userId, Long assetId, BigDecimal minQuantity);
 
-    List<UserHolding> findById_AssetId(Long assetId);
+    List<UserHolding> findByAssetIdAndQuantityGreaterThan(Long assetId, BigDecimal minQuantity);
 }

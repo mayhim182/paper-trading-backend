@@ -12,6 +12,8 @@ import com.papertrade.api.repository.UserRepository;
 import com.papertrade.api.service.trade.TradeQueryService;
 import com.papertrade.api.service.user.UserHoldingService;
 import com.papertrade.api.model.response.TransactionResponse;
+import com.papertrade.api.model.response.HoldingListResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -67,10 +69,12 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public PagedListResponse<HoldingResponse> holdingsReport(Long userId, int page, int size) {
+    public PagedListResponse<HoldingResponse> holdingsReport(
+            Long userId, HttpServletRequest request, int page, int size) {
         requireUser(userId);
-        validatePagination(page, size);
-        return userHoldingService.getHoldings(userId, page, size);
+        HoldingListResponse list = userHoldingService.listHoldings(userId, request, page, size);
+        return new PagedListResponse<>(
+                list.content(), list.page(), list.size(), list.totalElements(), list.totalPages());
     }
 
     private void requireUser(Long userId) {

@@ -9,4 +9,5 @@ public record HoldingResponse(
         String assetName,
         BigDecimal quantity,
         BigDecimal purchaseAmount,
+        BigDecimal averageUnitPrice,
         Instant updatedAt) {}

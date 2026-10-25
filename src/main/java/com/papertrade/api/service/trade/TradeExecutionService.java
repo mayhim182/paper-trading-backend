@@ -3,7 +3,6 @@ package com.papertrade.api.service.trade;
 import com.papertrade.api.domain.Asset;
 import com.papertrade.api.domain.Transaction;
 import com.papertrade.api.domain.UserHolding;
-import com.papertrade.api.domain.UserHoldingId;
 import com.papertrade.api.domain.UserPurse;
 import com.papertrade.api.enums.PurseEntryStatus;
 import com.papertrade.api.enums.TransactionType;
@@ -20,6 +19,7 @@ import com.papertrade.api.model.response.TransactionResponse;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,9 +74,9 @@ public class TradeExecutionService {
         String purseComment = tradePurseComment(side, asset);
         if (side == TransactionType.BUY) {
             applyPurseDelta(userId, initiatorId, transactionId, TransactionType.CASH_OUT, transactionAmount, purseComment);
-            addHolding(userId, assetId, quantity, transactionAmount, tradeTime);
+            addHolding(userId, assetId, quantity, transactionAmount, unitPrice, tradeTime);
         } else {
-            removeHolding(userId, assetId, quantity, tradeTime);
+            removeHolding(userId, assetId, quantity);
             applyPurseDelta(userId, initiatorId, transactionId, TransactionType.CASH_IN, transactionAmount, purseComment);
         }
 
@@ -146,41 +146,50 @@ public class TradeExecutionService {
         userPurseRepository.save(entry);
     }
 
-    private void addHolding(Long userId, Long assetId, BigDecimal quantity, BigDecimal cost, Instant updatedAt) {
-        UserHoldingId id = new UserHoldingId(userId, assetId);
-        UserHolding holding = userHoldingRepository.findById(id).orElse(null);
-        if (holding == null) {
-            holding = new UserHolding();
-            holding.setId(id);
-            holding.setQuantity(quantity);
-            holding.setPurchaseAmount(cost);
-            holding.setUpdatedAt(updatedAt);
-        } else {
-            holding.setQuantity(holding.getQuantity().add(quantity));
-            holding.setPurchaseAmount(holding.getPurchaseAmount().add(cost));
-            holding.setUpdatedAt(updatedAt);
-        }
-        userHoldingRepository.save(holding);
+    private void addHolding(
+            Long userId,
+            Long assetId,
+            BigDecimal quantity,
+            BigDecimal cost,
+            BigDecimal unitPrice,
+            Instant purchasedAt) {
+        UserHolding lot = new UserHolding();
+        lot.setUserId(userId);
+        lot.setAssetId(assetId);
+        lot.setQuantity(quantity);
+        lot.setPurchaseAmount(cost);
+        lot.setUnitPrice(unitPrice);
+        lot.setUpdatedAt(purchasedAt);
+        userHoldingRepository.save(lot);
     }
 
-    private void removeHolding(Long userId, Long assetId, BigDecimal quantity, Instant updatedAt) {
-        UserHoldingId id = new UserHoldingId(userId, assetId);
-        UserHolding holding =
-                userHoldingRepository.findById(id).orElseThrow(() -> new TradeValidationException("No holding for asset"));
-        if (holding.getQuantity().compareTo(quantity) < 0) {
+    private void removeHolding(Long userId, Long assetId, BigDecimal quantity) {
+        List<UserHolding> lots = userHoldingRepository.findByUserIdAndAssetIdAndQuantityGreaterThanOrderByUpdatedAtAsc(
+                userId, assetId, BigDecimal.ZERO);
+        if (lots.isEmpty()) {
+            throw new TradeValidationException("No holding for asset");
+        }
+        BigDecimal available = lots.stream().map(UserHolding::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (available.compareTo(quantity) < 0) {
             throw new TradeValidationException("Insufficient quantity to sell");
         }
-        BigDecimal remainingQty = holding.getQuantity().subtract(quantity);
-        if (remainingQty.signum() == 0) {
-            userHoldingRepository.delete(holding);
-            return;
+        BigDecimal remainingToSell = quantity;
+        for (UserHolding lot : lots) {
+            if (remainingToSell.signum() == 0) {
+                break;
+            }
+            BigDecimal sellFromLot = lot.getQuantity().min(remainingToSell);
+            BigDecimal lotRemainingQty = lot.getQuantity().subtract(sellFromLot);
+            remainingToSell = remainingToSell.subtract(sellFromLot);
+            if (lotRemainingQty.signum() == 0) {
+                userHoldingRepository.delete(lot);
+            } else {
+                lot.setQuantity(lotRemainingQty);
+                lot.setPurchaseAmount(
+                        lot.getUnitPrice().multiply(lotRemainingQty).setScale(2, RoundingMode.HALF_UP));
+                userHoldingRepository.save(lot);
+            }
         }
-        BigDecimal costPerUnit = holding.getPurchaseAmount().divide(holding.getQuantity(), 6, RoundingMode.HALF_UP);
-        BigDecimal soldCost = costPerUnit.multiply(quantity);
-        holding.setQuantity(remainingQty);
-        holding.setPurchaseAmount(holding.getPurchaseAmount().subtract(soldCost));
-        holding.setUpdatedAt(updatedAt);
-        userHoldingRepository.save(holding);
     }
 
     static TransactionResponse toResponse(Transaction transaction, String assetName, String username) {

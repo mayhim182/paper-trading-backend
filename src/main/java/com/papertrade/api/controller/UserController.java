@@ -1,6 +1,6 @@
 package com.papertrade.api.controller;
 
-import com.papertrade.api.model.response.HoldingResponse;
+import com.papertrade.api.model.response.HoldingListResponse;
 import com.papertrade.api.model.request.PatchUserRequest;
 import com.papertrade.api.model.request.RegisterUserRequest;
 import com.papertrade.api.model.response.RegisterUserResponse;
@@ -55,8 +55,12 @@ public class UserController {
     }
 
     @GetMapping("/{userId}/holdings")
-    public List<HoldingResponse> getHoldings(@PathVariable Long userId) {
-        return userHoldingService.getHoldings(userId);
+    public HoldingListResponse listHoldings(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return userHoldingService.listHoldings(userId, request, page, size);
     }
 
     @GetMapping("/{userId}/purse")

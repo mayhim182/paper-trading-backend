@@ -7,6 +7,7 @@ import com.papertrade.api.model.response.PurseTransactionResponse;
 import com.papertrade.api.model.response.TransactionResponse;
 import com.papertrade.api.service.LeaderboardService;
 import com.papertrade.api.service.ReportService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,8 +50,9 @@ public class ReportController {
     public PagedListResponse<HoldingResponse> holdingsReport(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return reportService.holdingsReport(userId, page, size);
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return reportService.holdingsReport(userId, request, page, size);
     }
 
     @GetMapping("/reports/leaderboard")
