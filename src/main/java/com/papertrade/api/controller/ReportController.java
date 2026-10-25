@@ -67,7 +67,11 @@ public class ReportController {
 
     @GetMapping("/reports/leaderboard")
     public LeaderboardResponse leaderboard(
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return leaderboardService.leaderboard(page, size);
+            @RequestParam(defaultValue = "realisedProfit") String metric,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return leaderboardService.leaderboard(metric, from, to, page, size);
     }
 }

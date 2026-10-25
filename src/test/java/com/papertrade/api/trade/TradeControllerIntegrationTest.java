@@ -319,6 +319,34 @@ class TradeControllerIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].transactionType").value("SELL"))
                 .andExpect(jsonPath("$.content[0].realisedPnl").value(100.0));
+
+        mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "trade-user-pnl-zero",
+                                  "password": "password123",
+                                  "firstName": "Z",
+                                  "lastName": "U",
+                                  "dateOfBirth": "1990-01-01",
+                                  "status": "active"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/reports/leaderboard")
+                        .header("Authorization", "Bearer " + token)
+                        .param("from", "2020-01-01T00:00:00Z")
+                        .param("to", "2030-01-01T00:00:00Z")
+                        .param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.metric").value("realisedProfit"))
+                .andExpect(jsonPath("$.content[0].rank").value(1))
+                .andExpect(jsonPath("$.content[0].userId").value(userId))
+                .andExpect(jsonPath("$.content[0].value").value(100.0))
+                .andExpect(jsonPath("$.content[?(@.username == 'trade-user-pnl-zero')].value")
+                        .value(0.0));
     }
 
     @Test

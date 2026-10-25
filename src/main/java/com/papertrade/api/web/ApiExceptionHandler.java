@@ -7,6 +7,7 @@ import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
 import com.papertrade.api.exception.InvalidAssetListQueryException;
 import com.papertrade.api.exception.InvalidHoldingListQueryException;
+import com.papertrade.api.exception.InvalidLeaderboardQueryException;
 import com.papertrade.api.exception.InvalidTradeListQueryException;
 import com.papertrade.api.exception.InvalidPurseBalanceListQueryException;
 import com.papertrade.api.exception.InvalidUserListQueryException;
@@ -128,6 +129,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidHoldingListQueryException.class)
     ResponseEntity<Map<String, String>> handleInvalidHoldingListQuery(InvalidHoldingListQueryException ex) {
         log.debug("event=holding.list.invalid_query message={}", ex.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidLeaderboardQueryException.class)
+    ResponseEntity<Map<String, String>> handleInvalidLeaderboardQuery(InvalidLeaderboardQueryException ex) {
+        log.debug("event=leaderboard.invalid_query message={}", ex.getMessage());
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 

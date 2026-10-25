@@ -1,63 +1,67 @@
 package com.papertrade.api.service;
 
-import com.papertrade.api.domain.User;
-import com.papertrade.api.domain.UserPurse;
-import com.papertrade.api.enums.Role;
-import com.papertrade.api.model.response.HoldingResponse;
+import com.papertrade.api.config.PaperTradeProperties;
+import com.papertrade.api.enums.LeaderboardMetric;
+import com.papertrade.api.exception.InvalidLeaderboardQueryException;
+import com.papertrade.api.leaderboard.LeaderboardQueryExecutor;
 import com.papertrade.api.model.response.LeaderboardEntryResponse;
 import com.papertrade.api.model.response.LeaderboardResponse;
-import com.papertrade.api.repository.UserPurseRepository;
-import com.papertrade.api.repository.UserRepository;
-import java.math.BigDecimal;
-import java.util.Comparator;
-import java.util.List;
-
-import com.papertrade.api.service.user.UserHoldingService;
+import java.time.Instant;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LeaderboardService {
 
-    private final UserRepository userRepository;
-    private final UserPurseRepository userPurseRepository;
-    private final UserHoldingService userHoldingService;
+    private final LeaderboardQueryExecutor leaderboardQueryExecutor;
+    private final PaperTradeProperties properties;
 
-    public LeaderboardService(
-            UserRepository userRepository,
-            UserPurseRepository userPurseRepository,
-            UserHoldingService userHoldingService) {
-        this.userRepository = userRepository;
-        this.userPurseRepository = userPurseRepository;
-        this.userHoldingService = userHoldingService;
+    public LeaderboardService(LeaderboardQueryExecutor leaderboardQueryExecutor, PaperTradeProperties properties) {
+        this.leaderboardQueryExecutor = leaderboardQueryExecutor;
+        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
-    public LeaderboardResponse leaderboard(int page, int size) {
-        int safeSize = Math.min(Math.max(size, 1), 100);
-        List<LeaderboardEntryResponse> entries = userRepository.findAll().stream()
-                .filter(user -> user.getRole() == Role.USER)
-                .map(this::toEntry)
-                .sorted(Comparator.comparing(LeaderboardEntryResponse::currentPurseBalance).reversed())
-                .toList();
+    public LeaderboardResponse leaderboard(
+            String metricParam, Instant from, Instant to, int page, int size) {
+        LeaderboardMetric metric = LeaderboardMetric.fromApiNameOrDefault(metricParam);
+        if (metricParam != null && !metricParam.isBlank() && LeaderboardMetric.fromApiName(metricParam).isEmpty()) {
+            throw new InvalidLeaderboardQueryException("Unknown leaderboard metric: " + metricParam);
+        }
+        validateDateRange(from, to);
+        validatePagination(page, size);
 
-        int from = Math.min(page * safeSize, entries.size());
-        int to = Math.min(from + safeSize, entries.size());
-        List<LeaderboardEntryResponse> slice = entries.subList(from, to);
-        int totalPages = entries.isEmpty() ? 0 : (int) Math.ceil((double) entries.size() / safeSize);
-
-        return new LeaderboardResponse(slice, page, safeSize, entries.size(), totalPages);
+        Page<LeaderboardEntryResponse> result =
+                leaderboardQueryExecutor.find(metric, from, to, PageRequest.of(page, size));
+        return new LeaderboardResponse(
+                metric,
+                from,
+                to,
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages());
     }
 
-    private LeaderboardEntryResponse toEntry(User user) {
-        BigDecimal balance = userPurseRepository
-                .findFirstByUserIdOrderByPurseEntryIdDesc(user.getUserId())
-                .map(UserPurse::getBalance)
-                .orElse(BigDecimal.ZERO);
-        List<HoldingResponse> holdings = userHoldingService.getHoldings(user.getUserId());
-        BigDecimal invested = holdings.stream()
-                .map(HoldingResponse::purchaseAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new LeaderboardEntryResponse(user.getUserId(), user.getUsername(), balance, invested);
+    private void validateDateRange(Instant from, Instant to) {
+        if (from == null || to == null) {
+            throw new InvalidLeaderboardQueryException("Both from and to are required");
+        }
+        if (from.isAfter(to)) {
+            throw new InvalidLeaderboardQueryException("from must not be after to");
+        }
+    }
+
+    private void validatePagination(int page, int size) {
+        int maxPageSize = properties.getUserList().getMaxPageSize();
+        if (page < 0) {
+            throw new InvalidLeaderboardQueryException("Page index must be greater than or equal to 0");
+        }
+        if (size < 1 || size > maxPageSize) {
+            throw new InvalidLeaderboardQueryException("Page size must be between 1 and " + maxPageSize);
+        }
     }
 }
