@@ -14,4 +14,5 @@ public record TransactionResponse(
         TransactionType transactionType,
         BigDecimal quantity,
         BigDecimal transactionAmount,
+        BigDecimal realisedPnl,
         Instant timestamp) {}

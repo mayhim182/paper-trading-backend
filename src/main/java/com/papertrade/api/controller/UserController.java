@@ -8,6 +8,7 @@ import com.papertrade.api.model.response.UserListResponse;
 import com.papertrade.api.model.response.UserResponse;
 import com.papertrade.api.model.response.PurseSummaryResponse;
 import com.papertrade.api.model.response.PurseTransactionResponse;
+import com.papertrade.api.model.response.RealisedPnlSummaryResponse;
 import com.papertrade.api.security.SecurityUtils;
 import com.papertrade.api.service.purse.UserPurseService;
 import com.papertrade.api.service.user.UserHoldingService;
@@ -61,6 +62,11 @@ public class UserController {
             @RequestParam(defaultValue = "20") int size,
             HttpServletRequest request) {
         return userHoldingService.listHoldings(userId, request, page, size);
+    }
+
+    @GetMapping("/{userId}/realised-pnl")
+    public RealisedPnlSummaryResponse getRealisedPnlSummary(@PathVariable Long userId) {
+        return userService.getRealisedPnlSummary(userId);
     }
 
     @GetMapping("/{userId}/purse")

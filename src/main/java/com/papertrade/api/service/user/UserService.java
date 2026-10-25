@@ -3,6 +3,7 @@ package com.papertrade.api.service.user;
 import com.papertrade.api.domain.User;
 import com.papertrade.api.domain.UserProfile;
 import com.papertrade.api.enums.Role;
+import com.papertrade.api.enums.TransactionType;
 import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
@@ -10,9 +11,11 @@ import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.logging.UserAuditLog;
 import com.papertrade.api.model.request.PatchUserRequest;
 import com.papertrade.api.model.request.RegisterUserRequest;
+import com.papertrade.api.model.response.RealisedPnlSummaryResponse;
 import com.papertrade.api.model.response.RegisterUserResponse;
 import com.papertrade.api.model.response.UserListResponse;
 import com.papertrade.api.model.response.UserResponse;
+import com.papertrade.api.repository.TransactionRepository;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
 import com.papertrade.api.user.query.UserListQuery;
@@ -21,7 +24,12 @@ import com.papertrade.api.user.query.UserListQueryValidator;
 import com.papertrade.api.user.query.UserListSortMapper;
 import com.papertrade.api.user.query.UserSpecificationBuilder;
 import jakarta.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -42,6 +50,8 @@ public class UserService {
     private final UserSpecificationBuilder userSpecificationBuilder;
     private final UserListQueryParser userListQueryParser;
     private final UserListQueryValidator userListQueryValidator;
+    private final TransactionRepository transactionRepository;
+    private final Clock clock;
 
     public UserService(
             UserRepository userRepository,
@@ -50,7 +60,9 @@ public class UserService {
             UserAuditLog userAuditLog,
             UserSpecificationBuilder userSpecificationBuilder,
             UserListQueryParser userListQueryParser,
-            UserListQueryValidator userListQueryValidator) {
+            UserListQueryValidator userListQueryValidator,
+            TransactionRepository transactionRepository,
+            Clock clock) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.passwordEncoder = passwordEncoder;
@@ -58,6 +70,8 @@ public class UserService {
         this.userSpecificationBuilder = userSpecificationBuilder;
         this.userListQueryParser = userListQueryParser;
         this.userListQueryValidator = userListQueryValidator;
+        this.transactionRepository = transactionRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -153,6 +167,24 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public RealisedPnlSummaryResponse getRealisedPnlSummary(Long userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException(userId);
+        }
+        Instant now = clock.instant();
+        Instant startOfTodayUtc = LocalDate.ofInstant(now, ZoneOffset.UTC)
+                .atStartOfDay()
+                .toInstant(ZoneOffset.UTC);
+
+        return new RealisedPnlSummaryResponse(
+                userId,
+                sumRealisedPnl(userId, startOfTodayUtc, now),
+                sumRealisedPnl(userId, now.minusSeconds(7L * 24 * 60 * 60), now),
+                sumRealisedPnl(userId, now.minusSeconds(30L * 24 * 60 * 60), now),
+                sumRealisedPnl(userId, now.minusSeconds(365L * 24 * 60 * 60), now));
+    }
+
+    @Transactional(readOnly = true)
     public UserListResponse listUsers(HttpServletRequest request, int page, int size, Long requestedByAdminId) {
         UserListQuery query = userListQueryParser.parse(request, page, size);
         userListQueryValidator.validate(query);
@@ -201,5 +233,14 @@ public class UserService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private BigDecimal sumRealisedPnl(Long userId, Instant fromInclusive, Instant toInclusive) {
+        BigDecimal total = transactionRepository.sumRealisedPnlForUserSellsBetween(
+                userId, TransactionType.SELL, fromInclusive, toInclusive);
+        if (total == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return total.setScale(2, RoundingMode.HALF_UP);
     }
 }

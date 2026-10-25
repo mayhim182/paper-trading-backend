@@ -59,6 +59,13 @@ class TradeImportIntegrationTest {
         assertThat(content.size()).isGreaterThanOrEqualTo(2);
         assertThat(content.get(0).has("rows")).isFalse();
         assertThat(content.get(0).has("summary")).isTrue();
+        assertThat(content.get(0).get("importId").asText()).isNotBlank();
+
+        String importId = content.get(0).get("importId").asText();
+        mockMvc.perform(get("/users/trades/imports/" + importId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importId").value(importId))
+                .andExpect(jsonPath("$.rows").isArray());
     }
 
     private String adminToken() throws Exception {

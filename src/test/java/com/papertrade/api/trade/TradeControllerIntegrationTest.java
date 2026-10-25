@@ -222,6 +222,97 @@ class TradeControllerIntegrationTest {
     }
 
     @Test
+    void sellRecordsRealisedPnlFromFifoCostBasis() throws Exception {
+        String token = adminToken();
+
+        MvcResult assetResult = mockMvc.perform(post("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetIdentifierSymbol": "PNLCO",
+                                  "assetName": "PnL Co",
+                                  "assetType": "EQUITY",
+                                  "assetPrice": 10.00
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long assetId =
+                ((Number) JsonPath.read(assetResult.getResponse().getContentAsString(), "$.assetId")).longValue();
+
+        MvcResult userResult = mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "trade-user-pnl",
+                                  "password": "password123",
+                                  "firstName": "T",
+                                  "lastName": "U",
+                                  "dateOfBirth": "1990-01-01",
+                                  "status": "active"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long userId =
+                ((Number) JsonPath.read(userResult.getResponse().getContentAsString(), "$.userId")).longValue();
+
+        MvcResult importResult = mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
+                                        "/users/purse/import")
+                                .file(new MockMultipartFile(
+                                        "file",
+                                        "purse.csv",
+                                        "text/csv",
+                                        "username,transaction_type,amount,comment\ntrade-user-pnl,CASH_IN,1000.00,seed\n"
+                                                .getBytes()))
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+        JsonNode importBody = objectMapper.readTree(importResult.getResponse().getContentAsString());
+        purseImportWorker.processImport(UUID.fromString(importBody.get("importId").asText()));
+
+        mockMvc.perform(post("/users/" + userId + "/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetId": %d,
+                                  "side": "BUY",
+                                  "quantity": "10",
+                                  "unitPrice": "40.00"
+                                }
+                                """
+                                .formatted(assetId)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/users/" + userId + "/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetId": %d,
+                                  "side": "SELL",
+                                  "quantity": "5",
+                                  "unitPrice": "60.00"
+                                }
+                                """
+                                .formatted(assetId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.realisedPnl").value(100.0));
+
+        mockMvc.perform(get("/users/" + userId + "/realised-pnl").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(userId))
+                .andExpect(jsonPath("$.todayRealisedPnl").value(100.0))
+                .andExpect(jsonPath("$.last7DaysRealisedPnl").value(100.0))
+                .andExpect(jsonPath("$.last30DaysRealisedPnl").value(100.0))
+                .andExpect(jsonPath("$.last1YearRealisedPnl").value(100.0));
+    }
+
+    @Test
     void sellWithoutHoldingReturnsClearValidationMessage() throws Exception {
         String token = adminToken();
 

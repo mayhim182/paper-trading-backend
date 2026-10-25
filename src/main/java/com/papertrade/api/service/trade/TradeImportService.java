@@ -126,7 +126,22 @@ public class TradeImportService {
         TradeImport job = tradeImportRepository
                 .findById(importId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Import not found"));
-        return readStoredResponse(job);
+        TradeImportResponse stored = readStoredResponse(job);
+        if (stored.importId() == null || !importId.equals(stored.importId())) {
+            return new TradeImportResponse(
+                    importId,
+                    stored.status(),
+                    stored.fileName(),
+                    stored.uploadedBy(),
+                    stored.createdAt(),
+                    stored.startedAt(),
+                    stored.finishedAt(),
+                    stored.fatalError(),
+                    stored.progress(),
+                    stored.summary(),
+                    stored.rows());
+        }
+        return stored;
     }
 
     @Transactional(readOnly = true)
@@ -159,7 +174,7 @@ public class TradeImportService {
     private TradeImportHistoryItemResponse toHistoryItem(TradeImport job) {
         TradeImportResponse stored = readStoredResponse(job);
         return new TradeImportHistoryItemResponse(
-                stored.importId(),
+                job.getImportId(),
                 stored.status(),
                 stored.fileName(),
                 stored.uploadedBy(),

@@ -38,6 +38,9 @@ public class Transaction {
     @Column(nullable = false)
     private Instant timestamp;
 
+    @Column(name = "realised_pnl")
+    private BigDecimal realisedPnl;
+
     public UUID getTransactionId() {
         return transactionId;
     }
@@ -92,5 +95,13 @@ public class Transaction {
 
     public void setTimestamp(Instant timestamp) {
         this.timestamp = timestamp;
+    }
+
+    public BigDecimal getRealisedPnl() {
+        return realisedPnl;
+    }
+
+    public void setRealisedPnl(BigDecimal realisedPnl) {
+        this.realisedPnl = realisedPnl;
     }
 }

@@ -72,11 +72,13 @@ public class TradeExecutionService {
         Instant tradeTime = timestamp != null ? timestamp : Instant.now();
 
         String purseComment = tradePurseComment(side, asset);
+        BigDecimal realisedPnl = null;
         if (side == TransactionType.BUY) {
             applyPurseDelta(userId, initiatorId, transactionId, TransactionType.CASH_OUT, transactionAmount, purseComment);
             addHolding(userId, assetId, quantity, transactionAmount, unitPrice, tradeTime);
         } else {
-            removeHolding(userId, assetId, quantity);
+            BigDecimal costBasis = removeHoldingAndComputeCostBasis(userId, assetId, quantity);
+            realisedPnl = transactionAmount.subtract(costBasis);
             applyPurseDelta(userId, initiatorId, transactionId, TransactionType.CASH_IN, transactionAmount, purseComment);
         }
 
@@ -87,6 +89,7 @@ public class TradeExecutionService {
         transaction.setTransactionType(side);
         transaction.setQuantity(quantity);
         transaction.setTransactionAmount(transactionAmount);
+        transaction.setRealisedPnl(realisedPnl);
         transaction.setTimestamp(tradeTime);
         transactionRepository.save(transaction);
 
@@ -163,7 +166,7 @@ public class TradeExecutionService {
         userHoldingRepository.save(lot);
     }
 
-    private void removeHolding(Long userId, Long assetId, BigDecimal quantity) {
+    private BigDecimal removeHoldingAndComputeCostBasis(Long userId, Long assetId, BigDecimal quantity) {
         List<UserHolding> lots = userHoldingRepository.findByUserIdAndAssetIdAndQuantityGreaterThanOrderByUpdatedAtAsc(
                 userId, assetId, BigDecimal.ZERO);
         if (lots.isEmpty()) {
@@ -174,11 +177,14 @@ public class TradeExecutionService {
             throw new TradeValidationException("Insufficient quantity to sell");
         }
         BigDecimal remainingToSell = quantity;
+        BigDecimal costBasis = BigDecimal.ZERO;
         for (UserHolding lot : lots) {
             if (remainingToSell.signum() == 0) {
                 break;
             }
             BigDecimal sellFromLot = lot.getQuantity().min(remainingToSell);
+            costBasis = costBasis.add(
+                    sellFromLot.multiply(lot.getUnitPrice()).setScale(2, RoundingMode.HALF_UP));
             BigDecimal lotRemainingQty = lot.getQuantity().subtract(sellFromLot);
             remainingToSell = remainingToSell.subtract(sellFromLot);
             if (lotRemainingQty.signum() == 0) {
@@ -190,6 +196,7 @@ public class TradeExecutionService {
                 userHoldingRepository.save(lot);
             }
         }
+        return costBasis.setScale(2, RoundingMode.HALF_UP);
     }
 
     static TransactionResponse toResponse(Transaction transaction, String assetName, String username) {
@@ -202,6 +209,7 @@ public class TradeExecutionService {
                 transaction.getTransactionType(),
                 transaction.getQuantity(),
                 transaction.getTransactionAmount(),
+                transaction.getRealisedPnl(),
                 transaction.getTimestamp());
     }
 }
