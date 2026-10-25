@@ -13,6 +13,7 @@ import com.papertrade.api.exception.InvalidLogoutTokenException;
 import com.papertrade.api.exception.MissingBearerTokenException;
 import com.papertrade.api.exception.AssetImportException;
 import com.papertrade.api.exception.PurseImportException;
+import com.papertrade.api.exception.TradeValidationException;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,6 +67,12 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(AssetImportException.class)
     ResponseEntity<Map<String, String>> handleAssetImport(AssetImportException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(TradeValidationException.class)
+    ResponseEntity<Map<String, String>> handleTradeValidation(TradeValidationException ex) {
+        log.debug("event=trade.validation.failed message={}", ex.getMessage());
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 

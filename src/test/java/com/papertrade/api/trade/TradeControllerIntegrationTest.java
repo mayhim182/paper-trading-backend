@@ -108,6 +108,60 @@ class TradeControllerIntegrationTest {
                 .andExpect(jsonPath("$.currentBalance").value(500.0));
     }
 
+    @Test
+    void sellWithoutHoldingReturnsClearValidationMessage() throws Exception {
+        String token = adminToken();
+
+        MvcResult assetResult = mockMvc.perform(post("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetIdentifierSymbol": "NOHOLD",
+                                  "assetName": "No Holding Co",
+                                  "assetType": "EQUITY",
+                                  "assetPrice": 10.00
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number assetIdNum = JsonPath.read(assetResult.getResponse().getContentAsString(), "$.assetId");
+        long assetId = assetIdNum.longValue();
+
+        MvcResult userResult = mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "trade-user-sell-no-hold",
+                                  "password": "password123",
+                                  "firstName": "T",
+                                  "lastName": "U",
+                                  "dateOfBirth": "1990-01-01",
+                                  "status": "active"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number userIdNum = JsonPath.read(userResult.getResponse().getContentAsString(), "$.userId");
+        long userId = userIdNum.longValue();
+
+        mockMvc.perform(post("/users/" + userId + "/trades")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetId": %d,
+                                  "side": "SELL",
+                                  "quantity": "1",
+                                  "unitPrice": "10.00"
+                                }
+                                """
+                                .formatted(assetId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("No holding for asset"));
+    }
+
     private String adminToken() throws Exception {
         MvcResult login = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
