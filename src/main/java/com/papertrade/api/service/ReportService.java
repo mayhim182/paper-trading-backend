@@ -8,7 +8,7 @@ import com.papertrade.api.repository.UserPurseRepository;
 import com.papertrade.api.repository.UserRepository;
 import com.papertrade.api.service.trade.TradeQueryService;
 import com.papertrade.api.service.user.UserHoldingService;
-import com.papertrade.api.model.response.TradeTransactionResponse;
+import com.papertrade.api.model.response.TransactionResponse;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -47,7 +47,7 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public List<TradeTransactionResponse> transactionReport(Long userId, Instant from, Instant to) {
+    public List<TransactionResponse> transactionReport(Long userId, Instant from, Instant to) {
         return tradeQueryService.listForUserInRange(userId, from, to);
     }
 

@@ -1,6 +1,6 @@
 package com.papertrade.api.purse;
 
-import com.papertrade.api.enums.PurseTransactionType;
+import com.papertrade.api.enums.TransactionType;
 import com.papertrade.api.exception.PurseImportException;
 import com.papertrade.api.purse.model.PurseImportParsedRow;
 import java.io.IOException;
@@ -54,13 +54,13 @@ public class PurseImportCsvParser {
 
     private PurseImportParsedRow parseRecord(CSVRecord record, int lineNumber) {
         String typeRaw = record.get("transaction_type");
-        PurseTransactionType type;
+        TransactionType type;
         try {
-            type = PurseTransactionType.valueOf(typeRaw.trim().toUpperCase(Locale.ROOT));
+            type = TransactionType.valueOf(typeRaw.trim().toUpperCase(Locale.ROOT));
         } catch (Exception ex) {
             throw new PurseImportException("Line " + lineNumber + ": invalid transaction_type");
         }
-        if (type != PurseTransactionType.CASH_IN && type != PurseTransactionType.CASH_OUT) {
+        if (type != TransactionType.CASH_IN && type != TransactionType.CASH_OUT) {
             throw new PurseImportException("Line " + lineNumber + ": only CASH_IN and CASH_OUT are allowed");
         }
 

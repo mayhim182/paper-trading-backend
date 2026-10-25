@@ -8,7 +8,7 @@ import com.papertrade.api.service.trade.TradeImportService;
 import com.papertrade.api.service.trade.TradeQueryService;
 import com.papertrade.api.model.request.SubmitTradeRequest;
 import com.papertrade.api.model.response.TradeListResponse;
-import com.papertrade.api.model.response.TradeTransactionResponse;
+import com.papertrade.api.model.response.TransactionResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -69,9 +69,9 @@ public class TradeController {
     }
 
     @PostMapping("/{userId}/trades")
-    public ResponseEntity<TradeTransactionResponse> submitTrade(
+    public ResponseEntity<TransactionResponse> submitTrade(
             @PathVariable Long userId, @Valid @RequestBody SubmitTradeRequest request) {
-        TradeTransactionResponse response = tradeExecutionService.executeTrade(
+        TransactionResponse response = tradeExecutionService.executeTrade(
                 userId,
                 request.assetId(),
                 request.side(),

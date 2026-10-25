@@ -1,6 +1,6 @@
 package com.papertrade.api.model.request;
 
-import com.papertrade.api.enums.PurseTransactionType;
+import com.papertrade.api.enums.TransactionType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -11,7 +11,7 @@ public record PurseTransactionRequest(
         Long userId,
 
         @NotNull
-        PurseTransactionType transactionType,
+        TransactionType transactionType,
 
         @NotNull
         @DecimalMin("0.000001")

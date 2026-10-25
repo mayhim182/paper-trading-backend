@@ -1,7 +1,7 @@
 package com.papertrade.api.domain;
 
 import com.papertrade.api.enums.PurseEntryStatus;
-import com.papertrade.api.enums.PurseTransactionType;
+import com.papertrade.api.enums.TransactionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -34,7 +34,7 @@ public class UserPurse {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "transaction_type", nullable = false)
-    private PurseTransactionType transactionType;
+    private TransactionType transactionType;
 
     @Column(nullable = false)
     private BigDecimal amount;
@@ -83,11 +83,11 @@ public class UserPurse {
         this.transactionId = transactionId;
     }
 
-    public PurseTransactionType getTransactionType() {
+    public TransactionType getTransactionType() {
         return transactionType;
     }
 
-    public void setTransactionType(PurseTransactionType transactionType) {
+    public void setTransactionType(TransactionType transactionType) {
         this.transactionType = transactionType;
     }
 

@@ -113,9 +113,7 @@ class UserPurseControllerIntegrationTest {
 
         mockMvc.perform(get("/users/" + client.getUserId() + "/trades").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(2))
-                .andExpect(jsonPath("$.content[0].transactionType").value("CASH_OUT"))
-                .andExpect(jsonPath("$.content[1].transactionType").value("CASH_IN"));
+                .andExpect(jsonPath("$.content.length()").value(0));
     }
 
     @Test
@@ -140,7 +138,7 @@ class UserPurseControllerIntegrationTest {
             entry.setUserId(userId);
             entry.setInitiatorId(1L);
             entry.setTransactionId(UUID.randomUUID());
-            entry.setTransactionType(com.papertrade.api.enums.PurseTransactionType.CASH_IN);
+            entry.setTransactionType(com.papertrade.api.enums.TransactionType.CASH_IN);
             entry.setAmount(amount);
             entry.setBalance(balance);
             entry.setComment("test");

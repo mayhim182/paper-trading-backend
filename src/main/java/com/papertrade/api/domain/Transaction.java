@@ -1,6 +1,6 @@
 package com.papertrade.api.domain;
 
-import com.papertrade.api.enums.TradeTransactionType;
+import com.papertrade.api.enums.TransactionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,7 +13,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "transactions")
-public class TradeTransaction {
+public class Transaction {
 
     @Id
     @Column(name = "transaction_id")
@@ -27,7 +27,7 @@ public class TradeTransaction {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "transaction_type", nullable = false)
-    private TradeTransactionType transactionType;
+    private TransactionType transactionType;
 
     @Column(nullable = false)
     private BigDecimal quantity;
@@ -62,11 +62,11 @@ public class TradeTransaction {
         this.assetId = assetId;
     }
 
-    public TradeTransactionType getTransactionType() {
+    public TransactionType getTransactionType() {
         return transactionType;
     }
 
-    public void setTransactionType(TradeTransactionType transactionType) {
+    public void setTransactionType(TransactionType transactionType) {
         this.transactionType = transactionType;
     }
 

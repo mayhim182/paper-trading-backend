@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.papertrade.api.config.PaperTradeProperties;
 import com.papertrade.api.domain.TradeImport;
 import com.papertrade.api.domain.User;
-import com.papertrade.api.enums.TradeTransactionType;
+import com.papertrade.api.enums.TransactionType;
 import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.repository.TradeImportRepository;
 import com.papertrade.api.repository.UserRepository;
@@ -215,7 +215,7 @@ public class TradeImportService {
         if (sideRaw == null) {
             throw new TradeValidationException("side required");
         }
-        TradeTransactionType side = TradeTransactionType.valueOf(sideRaw.toUpperCase(Locale.ROOT));
+        TransactionType side = TransactionType.valueOf(sideRaw.toUpperCase(Locale.ROOT));
         BigDecimal quantity = new BigDecimal(map.get("quantity"));
         if (map.containsKey("transaction_amount") && !map.get("transaction_amount").isBlank()) {
             throw new TradeValidationException(
@@ -247,7 +247,7 @@ public class TradeImportService {
             String username,
             Long userId,
             Long assetId,
-            TradeTransactionType side,
+            TransactionType side,
             BigDecimal quantity,
             BigDecimal unitPrice,
             Instant timestamp) {}

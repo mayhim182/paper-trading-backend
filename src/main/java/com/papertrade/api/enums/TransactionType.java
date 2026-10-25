@@ -1,6 +1,6 @@
 package com.papertrade.api.enums;
 
-public enum TradeTransactionType {
+public enum TransactionType {
     BUY,
     SELL,
     CASH_IN,

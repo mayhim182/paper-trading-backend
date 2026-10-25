@@ -5,7 +5,7 @@ import com.papertrade.api.model.response.PurseTransactionResponse;
 import com.papertrade.api.service.LeaderboardService;
 import com.papertrade.api.service.ReportService;
 import com.papertrade.api.model.response.LeaderboardResponse;
-import com.papertrade.api.model.response.TradeTransactionResponse;
+import com.papertrade.api.model.response.TransactionResponse;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -34,7 +34,7 @@ public class ReportController {
     }
 
     @GetMapping("/users/{userId}/reports/transactions")
-    public List<TradeTransactionResponse> transactionReport(
+    public List<TransactionResponse> transactionReport(
             @PathVariable Long userId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {

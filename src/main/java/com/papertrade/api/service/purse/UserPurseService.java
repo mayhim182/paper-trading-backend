@@ -1,11 +1,10 @@
 package com.papertrade.api.service.purse;
 
-import com.papertrade.api.domain.TradeTransaction;
+import com.papertrade.api.domain.Transaction;
 import com.papertrade.api.domain.User;
 import com.papertrade.api.domain.UserPurse;
 import com.papertrade.api.enums.PurseEntryStatus;
-import com.papertrade.api.enums.PurseTransactionType;
-import com.papertrade.api.enums.TradeTransactionType;
+import com.papertrade.api.enums.TransactionType;
 import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.model.request.PurseTransactionRequest;
 import com.papertrade.api.model.response.PurseBalanceListItemResponse;
@@ -16,7 +15,7 @@ import com.papertrade.api.purse.query.PurseBalanceListQuery;
 import com.papertrade.api.purse.query.PurseBalanceListQueryParser;
 import com.papertrade.api.purse.query.PurseBalanceListQueryValidator;
 import com.papertrade.api.purse.query.PurseBalanceQueryExecutor;
-import com.papertrade.api.repository.TradeTransactionRepository;
+import com.papertrade.api.repository.TransactionRepository;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserPurseRepository;
 import com.papertrade.api.repository.UserRepository;
@@ -37,7 +36,7 @@ public class UserPurseService {
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
     private final UserPurseRepository userPurseRepository;
-    private final TradeTransactionRepository tradeTransactionRepository;
+    private final TransactionRepository transactionRepository;
     private final PurseBalanceListQueryParser purseBalanceListQueryParser;
     private final PurseBalanceListQueryValidator purseBalanceListQueryValidator;
     private final PurseBalanceQueryExecutor purseBalanceQueryExecutor;
@@ -46,14 +45,14 @@ public class UserPurseService {
             UserRepository userRepository,
             UserProfileRepository userProfileRepository,
             UserPurseRepository userPurseRepository,
-            TradeTransactionRepository tradeTransactionRepository,
+            TransactionRepository transactionRepository,
             PurseBalanceListQueryParser purseBalanceListQueryParser,
             PurseBalanceListQueryValidator purseBalanceListQueryValidator,
             PurseBalanceQueryExecutor purseBalanceQueryExecutor) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.userPurseRepository = userPurseRepository;
-        this.tradeTransactionRepository = tradeTransactionRepository;
+        this.transactionRepository = transactionRepository;
         this.purseBalanceListQueryParser = purseBalanceListQueryParser;
         this.purseBalanceListQueryValidator = purseBalanceListQueryValidator;
         this.purseBalanceQueryExecutor = purseBalanceQueryExecutor;
@@ -78,9 +77,10 @@ public class UserPurseService {
             Long userId,
             Long initiatorId,
             UUID transactionId,
-            PurseTransactionType transactionType,
+            TransactionType transactionType,
             BigDecimal amount,
             String comment) {
+        requireCashTransactionType(transactionType);
         User user = requireUser(userId);
         UserStatus status = userProfileRepository
                 .findByUser_UserId(user.getUserId())
@@ -95,7 +95,7 @@ public class UserPurseService {
                 .map(UserPurse::getBalance)
                 .orElse(BigDecimal.ZERO);
 
-        BigDecimal delta = transactionType == PurseTransactionType.CASH_IN ? amount : amount.negate();
+        BigDecimal delta = transactionType == TransactionType.CASH_IN ? amount : amount.negate();
         BigDecimal newBalance = currentBalance.add(delta);
         if (newBalance.signum() < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient purse balance");
@@ -120,24 +120,25 @@ public class UserPurseService {
     private void recordCashTransaction(
             UUID transactionId,
             Long userId,
-            PurseTransactionType transactionType,
+            TransactionType transactionType,
             BigDecimal amount,
             Instant timestamp) {
-        TradeTransaction transaction = new TradeTransaction();
+        Transaction transaction = new Transaction();
         transaction.setTransactionId(transactionId);
         transaction.setUserId(userId);
         transaction.setAssetId(null);
-        transaction.setTransactionType(toTradeTransactionType(transactionType));
+        transaction.setTransactionType(transactionType);
         transaction.setQuantity(BigDecimal.ZERO);
         transaction.setTransactionAmount(amount);
         transaction.setTimestamp(timestamp);
-        tradeTransactionRepository.save(transaction);
+        transactionRepository.save(transaction);
     }
 
-    private static TradeTransactionType toTradeTransactionType(PurseTransactionType transactionType) {
-        return transactionType == PurseTransactionType.CASH_IN
-                ? TradeTransactionType.CASH_IN
-                : TradeTransactionType.CASH_OUT;
+    private static void requireCashTransactionType(TransactionType transactionType) {
+        if (transactionType != TransactionType.CASH_IN && transactionType != TransactionType.CASH_OUT) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Only CASH_IN and CASH_OUT are allowed for purse operations");
+        }
     }
 
     @Transactional(readOnly = true)
