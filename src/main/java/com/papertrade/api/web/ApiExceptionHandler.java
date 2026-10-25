@@ -6,6 +6,7 @@ import com.papertrade.api.exception.DuplicateAssetIdentifierException;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
 import com.papertrade.api.exception.InvalidAssetListQueryException;
+import com.papertrade.api.exception.InvalidPurseBalanceListQueryException;
 import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.exception.InvalidLogoutTokenException;
@@ -26,6 +27,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -106,6 +108,18 @@ public class ApiExceptionHandler {
     ResponseEntity<Map<String, String>> handleInvalidAssetListQuery(InvalidAssetListQueryException ex) {
         log.debug("event=asset.list.invalid_query message={}", ex.getMessage());
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidPurseBalanceListQueryException.class)
+    ResponseEntity<Map<String, String>> handleInvalidPurseBalanceListQuery(InvalidPurseBalanceListQueryException ex) {
+        log.debug("event=purse.balance_list.invalid_query message={}", ex.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    ResponseEntity<Map<String, String>> handleResponseStatus(ResponseStatusException ex) {
+        String message = ex.getReason() != null ? ex.getReason() : ex.getStatusCode().toString();
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message", message));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -2,6 +2,7 @@ package com.papertrade.api.purse;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.closeTo;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -75,6 +76,56 @@ class UserPurseControllerIntegrationTest {
     void getPurseForUnknownUserReturnsNotFound() throws Exception {
         mockMvc.perform(get("/users/999999/purse").header("Authorization", "Bearer " + adminToken()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void postPurseTransactionCashInAndCashOut() throws Exception {
+        User client = createActiveUser("purse-post-client", Role.USER);
+        String token = adminToken();
+
+        mockMvc.perform(post("/users/purse")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"userId\":"
+                                        + client.getUserId()
+                                        + ",\"transactionType\":\"CASH_IN\",\"amount\":50.00,\"comment\":\"seed\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.userId").value(client.getUserId()))
+                .andExpect(jsonPath("$.transactionType").value("CASH_IN"))
+                .andExpect(jsonPath("$.balance").value(50.00))
+                .andExpect(jsonPath("$.status").value("POSTED"));
+
+        mockMvc.perform(post("/users/purse")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"userId\":"
+                                        + client.getUserId()
+                                        + ",\"transactionType\":\"CASH_OUT\",\"amount\":20.00}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.balance").value(30.00));
+
+        mockMvc.perform(get("/users/" + client.getUserId() + "/purse").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentBalance", closeTo(30.00, 0.001)))
+                .andExpect(jsonPath("$.transactionCount").value(2));
+    }
+
+    @Test
+    void postPurseTransactionRejectsInsufficientBalance() throws Exception {
+        User client = createActiveUser("purse-post-insufficient", Role.USER);
+        String token = adminToken();
+
+        mockMvc.perform(post("/users/purse")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"userId\":"
+                                        + client.getUserId()
+                                        + ",\"transactionType\":\"CASH_OUT\",\"amount\":10.00}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Insufficient purse balance"));
     }
 
     private void seedPurseEntry(Long userId, BigDecimal amount, BigDecimal balance) {
