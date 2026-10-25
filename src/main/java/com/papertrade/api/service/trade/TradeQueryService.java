@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TradeQueryService {
 
     private static final List<TransactionType> ASSET_TRADE_TYPES = List.of(TransactionType.BUY, TransactionType.SELL);
+    private static final List<TransactionType> SELL_ONLY = List.of(TransactionType.SELL);
 
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
@@ -87,6 +88,18 @@ public class TradeQueryService {
         Page<Transaction> result = transactionRepository
                 .findByUserIdAndTransactionTypeInAndTimestampBetweenOrderByTimestampAsc(
                         userId, ASSET_TRADE_TYPES, from, to, PageRequest.of(page, size));
+        return toPagedListResponse(result, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedListResponse<TransactionResponse> listSellsForUserInRange(
+            Long userId, java.time.Instant from, java.time.Instant to, int page, int size) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException(userId);
+        }
+        Page<Transaction> result = transactionRepository
+                .findByUserIdAndTransactionTypeInAndTimestampBetweenOrderByTimestampAsc(
+                        userId, SELL_ONLY, from, to, PageRequest.of(page, size));
         return toPagedListResponse(result, userId);
     }
 

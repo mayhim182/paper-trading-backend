@@ -77,6 +77,14 @@ public class ReportService {
                 list.content(), list.page(), list.size(), list.totalElements(), list.totalPages());
     }
 
+    @Transactional(readOnly = true)
+    public PagedListResponse<TransactionResponse> realisedPnlReport(
+            Long userId, Instant from, Instant to, int page, int size) {
+        requireUser(userId);
+        validatePagination(page, size);
+        return tradeQueryService.listSellsForUserInRange(userId, from, to, page, size);
+    }
+
     private void requireUser(Long userId) {
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(userId);

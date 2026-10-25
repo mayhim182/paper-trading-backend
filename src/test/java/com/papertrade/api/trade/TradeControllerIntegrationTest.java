@@ -310,6 +310,15 @@ class TradeControllerIntegrationTest {
                 .andExpect(jsonPath("$.last7DaysRealisedPnl").value(100.0))
                 .andExpect(jsonPath("$.last30DaysRealisedPnl").value(100.0))
                 .andExpect(jsonPath("$.last1YearRealisedPnl").value(100.0));
+
+        mockMvc.perform(get("/users/" + userId + "/reports/realised-pnl")
+                        .header("Authorization", "Bearer " + token)
+                        .param("from", "2020-01-01T00:00:00Z")
+                        .param("to", "2030-01-01T00:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].transactionType").value("SELL"))
+                .andExpect(jsonPath("$.content[0].realisedPnl").value(100.0));
     }
 
     @Test
