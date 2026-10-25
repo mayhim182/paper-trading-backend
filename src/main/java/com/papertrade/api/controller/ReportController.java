@@ -1,13 +1,13 @@
 package com.papertrade.api.controller;
 
 import com.papertrade.api.model.response.HoldingResponse;
+import com.papertrade.api.model.response.LeaderboardResponse;
+import com.papertrade.api.model.response.PagedListResponse;
 import com.papertrade.api.model.response.PurseTransactionResponse;
+import com.papertrade.api.model.response.TransactionResponse;
 import com.papertrade.api.service.LeaderboardService;
 import com.papertrade.api.service.ReportService;
-import com.papertrade.api.model.response.LeaderboardResponse;
-import com.papertrade.api.model.response.TransactionResponse;
 import java.time.Instant;
-import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,24 +26,31 @@ public class ReportController {
     }
 
     @GetMapping("/users/{userId}/reports/purse")
-    public List<PurseTransactionResponse> purseReport(
+    public PagedListResponse<PurseTransactionResponse> purseReport(
             @PathVariable Long userId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
-        return reportService.purseReport(userId, from, to);
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return reportService.purseReport(userId, from, to, page, size);
     }
 
     @GetMapping("/users/{userId}/reports/transactions")
-    public List<TransactionResponse> transactionReport(
+    public PagedListResponse<TransactionResponse> transactionReport(
             @PathVariable Long userId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
-        return reportService.transactionReport(userId, from, to);
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return reportService.transactionReport(userId, from, to, page, size);
     }
 
     @GetMapping("/users/{userId}/reports/holdings")
-    public List<HoldingResponse> holdingsReport(@PathVariable Long userId) {
-        return reportService.holdingsReport(userId);
+    public PagedListResponse<HoldingResponse> holdingsReport(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return reportService.holdingsReport(userId, page, size);
     }
 
     @GetMapping("/reports/leaderboard")

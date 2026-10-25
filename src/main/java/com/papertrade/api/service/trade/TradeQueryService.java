@@ -8,6 +8,7 @@ import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.repository.AssetRepository;
 import com.papertrade.api.repository.TransactionRepository;
 import com.papertrade.api.repository.UserRepository;
+import com.papertrade.api.model.response.PagedListResponse;
 import com.papertrade.api.model.response.TradeListResponse;
 import com.papertrade.api.model.response.TransactionResponse;
 import java.util.List;
@@ -56,16 +57,21 @@ public class TradeQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> listForUserInRange(Long userId, java.time.Instant from, java.time.Instant to) {
+    public PagedListResponse<TransactionResponse> listForUserInRange(
+            Long userId, java.time.Instant from, java.time.Instant to, int page, int size) {
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(userId);
         }
+        Page<Transaction> result = transactionRepository
+                .findByUserIdAndTransactionTypeInAndTimestampBetweenOrderByTimestampAsc(
+                        userId, ASSET_TRADE_TYPES, from, to, PageRequest.of(page, size));
+        return toPagedListResponse(result, userId);
+    }
+
+    private PagedListResponse<TransactionResponse> toPagedListResponse(Page<Transaction> result, Long userId) {
         Map<Long, Asset> assets = assetRepository.findAll().stream().collect(Collectors.toMap(Asset::getAssetId, Function.identity()));
         String username = userRepository.findById(userId).map(User::getUsername).orElse(null);
-        return transactionRepository
-                .findByUserIdAndTransactionTypeInOrderByTimestampAsc(userId, ASSET_TRADE_TYPES)
-                .stream()
-                .filter(t -> !t.getTimestamp().isBefore(from) && !t.getTimestamp().isAfter(to))
+        List<TransactionResponse> content = result.getContent().stream()
                 .map(t -> TradeExecutionService.toResponse(
                         t,
                         t.getAssetId() != null && assets.get(t.getAssetId()) != null
@@ -73,6 +79,12 @@ public class TradeQueryService {
                                 : null,
                         username))
                 .toList();
+        return new PagedListResponse<>(
+                content,
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages());
     }
 
     private TradeListResponse toListResponse(Page<Transaction> result) {

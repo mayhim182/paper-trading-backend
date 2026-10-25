@@ -2,6 +2,7 @@ package com.papertrade.api.repository;
 
 import com.papertrade.api.domain.Transaction;
 import com.papertrade.api.enums.TransactionType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -21,4 +22,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     Page<Transaction> findByUserIdAndTransactionTypeInOrderByTimestampDesc(
             Long userId, Collection<TransactionType> transactionTypes, Pageable pageable);
+
+    Page<Transaction> findByUserIdAndTransactionTypeInAndTimestampBetweenOrderByTimestampAsc(
+            Long userId,
+            Collection<TransactionType> transactionTypes,
+            Instant from,
+            Instant to,
+            Pageable pageable);
 }
