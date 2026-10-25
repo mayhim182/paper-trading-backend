@@ -8,6 +8,7 @@ import java.util.UUID;
 public record TradeTransactionResponse(
         UUID transactionId,
         Long userId,
+        String username,
         Long assetId,
         String assetName,
         TradeTransactionType transactionType,

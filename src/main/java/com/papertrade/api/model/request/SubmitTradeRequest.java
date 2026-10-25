@@ -10,5 +10,5 @@ public record SubmitTradeRequest(
         @NotNull Long assetId,
         @NotNull TradeTransactionType side,
         @NotNull @DecimalMin("0.000001") BigDecimal quantity,
-        @NotNull @DecimalMin("0.01") BigDecimal transactionAmount,
+        @NotNull @DecimalMin("0.01") BigDecimal unitPrice,
         Instant timestamp) {}

@@ -92,7 +92,7 @@ class TradeControllerIntegrationTest {
                                   "assetId": %d,
                                   "side": "BUY",
                                   "quantity": "10",
-                                  "transactionAmount": "500.00"
+                                  "unitPrice": "50.00"
                                 }
                                 """
                                 .formatted(assetId.longValue())))

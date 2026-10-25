@@ -225,7 +225,7 @@ Processing: validate user exists and is active; write purse rows; store aggregat
 | `asset_id` or `symbol` | Yes | Resolve against `Asset` |
 | `side` | Yes | `BUY` / `SELL` |
 | `quantity` | Yes | |
-| `unit_price` or `transaction_amount` | Yes | Total or per-unit — pick one in spec |
+| `price_per_asset` | Yes | Per-unit price (not line total); `transaction_amount` and `unit_price` are rejected |
 | `timestamp` | No | Default to import time if omitted |
 
 Validation: sufficient purse balance on BUY; sufficient quantity on SELL; user active.

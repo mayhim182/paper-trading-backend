@@ -2,11 +2,15 @@ package com.papertrade.api.service.trade;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.papertrade.api.config.PaperTradeProperties;
 import com.papertrade.api.domain.TradeImport;
 import com.papertrade.api.domain.User;
 import com.papertrade.api.enums.TradeTransactionType;
+import com.papertrade.api.exception.InvalidUserListQueryException;
 import com.papertrade.api.repository.TradeImportRepository;
 import com.papertrade.api.repository.UserRepository;
+import com.papertrade.api.model.response.TradeImportHistoryItemResponse;
+import com.papertrade.api.model.response.TradeImportHistoryListResponse;
 import com.papertrade.api.model.response.TradeImportResponse;
 import com.papertrade.api.exception.TradeValidationException;
 import java.io.BufferedReader;
@@ -18,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -37,16 +42,19 @@ public class TradeImportService {
     private final TradeExecutionService tradeExecutionService;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
+    private final PaperTradeProperties properties;
 
     public TradeImportService(
             TradeImportRepository tradeImportRepository,
             TradeExecutionService tradeExecutionService,
             UserRepository userRepository,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            PaperTradeProperties properties) {
         this.tradeImportRepository = tradeImportRepository;
         this.tradeExecutionService = tradeExecutionService;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
+        this.properties = properties;
     }
 
     @Transactional
@@ -55,6 +63,11 @@ public class TradeImportService {
             throw new TradeValidationException("File is required");
         }
         UUID importId = UUID.randomUUID();
+        Instant startedAt = Instant.now();
+        String fileName = file.getOriginalFilename();
+        if (fileName == null || fileName.isBlank()) {
+            fileName = "upload.csv";
+        }
         List<TradeImportResponse.TradeImportRowResult> rows = new ArrayList<>();
         int success = 0;
         int failed = 0;
@@ -73,7 +86,7 @@ public class TradeImportService {
                             parsed.assetId,
                             parsed.side,
                             parsed.quantity,
-                            parsed.transactionAmount,
+                            parsed.unitPrice,
                             initiatorId,
                             parsed.timestamp);
                     rows.add(new TradeImportResponse.TradeImportRowResult(
@@ -89,8 +102,21 @@ public class TradeImportService {
             throw new TradeValidationException("Failed to read CSV");
         }
 
-        TradeImportResponse response =
-                new TradeImportResponse(importId, "COMPLETED", success + failed, success, failed, rows);
+        int totalRows = success + failed;
+        String status = failed == 0 ? "COMPLETED" : (success == 0 ? "FAILED" : "PARTIAL");
+        Instant finishedAt = Instant.now();
+        TradeImportResponse response = new TradeImportResponse(
+                importId,
+                status,
+                fileName,
+                initiatorId,
+                startedAt,
+                startedAt,
+                finishedAt,
+                null,
+                new TradeImportResponse.Progress(totalRows, totalRows),
+                new TradeImportResponse.Summary(totalRows, success, failed),
+                rows);
         persist(importId, response);
         return response;
     }
@@ -100,6 +126,52 @@ public class TradeImportService {
         TradeImport job = tradeImportRepository
                 .findById(importId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Import not found"));
+        return readStoredResponse(job);
+    }
+
+    @Transactional(readOnly = true)
+    public TradeImportHistoryListResponse listImportHistory(int page, int size) {
+        int maxPageSize = properties.getUserList().getMaxPageSize();
+        if (page < 0) {
+            throw new InvalidUserListQueryException("Page index must be greater than or equal to 0");
+        }
+        if (size < 1 || size > maxPageSize) {
+            throw new InvalidUserListQueryException("Page size must be between 1 and " + maxPageSize);
+        }
+
+        List<TradeImportHistoryItemResponse> sorted = tradeImportRepository.findAll().stream()
+                .map(this::toHistoryItem)
+                .sorted(Comparator.comparing(
+                                TradeImportHistoryItemResponse::createdAt,
+                                Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(item -> item.importId().toString(), Comparator.reverseOrder()))
+                .toList();
+
+        int totalElements = sorted.size();
+        int fromIndex = Math.min(page * size, totalElements);
+        int toIndex = Math.min(fromIndex + size, totalElements);
+        List<TradeImportHistoryItemResponse> content = sorted.subList(fromIndex, toIndex);
+        int totalPages = size == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+
+        return new TradeImportHistoryListResponse(content, page, size, totalElements, totalPages);
+    }
+
+    private TradeImportHistoryItemResponse toHistoryItem(TradeImport job) {
+        TradeImportResponse stored = readStoredResponse(job);
+        return new TradeImportHistoryItemResponse(
+                stored.importId(),
+                stored.status(),
+                stored.fileName(),
+                stored.uploadedBy(),
+                stored.createdAt(),
+                stored.startedAt(),
+                stored.finishedAt(),
+                stored.fatalError(),
+                stored.progress(),
+                stored.summary());
+    }
+
+    private TradeImportResponse readStoredResponse(TradeImport job) {
         try {
             return objectMapper.readValue(job.getResultJson(), TradeImportResponse.class);
         } catch (JsonProcessingException ex) {
@@ -145,18 +217,23 @@ public class TradeImportService {
         }
         TradeTransactionType side = TradeTransactionType.valueOf(sideRaw.toUpperCase(Locale.ROOT));
         BigDecimal quantity = new BigDecimal(map.get("quantity"));
-        String amountRaw = map.get("transaction_amount");
-        if (amountRaw == null || amountRaw.isBlank()) {
-            amountRaw = map.get("unit_price");
+        if (map.containsKey("transaction_amount") && !map.get("transaction_amount").isBlank()) {
+            throw new TradeValidationException(
+                    "transaction_amount is not supported; provide price_per_asset (price per asset)");
         }
-        BigDecimal amount = new BigDecimal(amountRaw);
-        if (map.containsKey("unit_price") && !map.containsKey("transaction_amount")) {
-            amount = amount.multiply(quantity);
+        if (map.containsKey("unit_price") && !map.get("unit_price").isBlank()) {
+            throw new TradeValidationException(
+                    "unit_price is not supported; use column price_per_asset (price per asset)");
         }
+        String unitPriceRaw = map.get("price_per_asset");
+        if (unitPriceRaw == null || unitPriceRaw.isBlank()) {
+            throw new TradeValidationException("price_per_asset is required");
+        }
+        BigDecimal unitPrice = new BigDecimal(unitPriceRaw);
         Instant timestamp = map.get("timestamp") != null && !map.get("timestamp").isBlank()
                 ? Instant.parse(map.get("timestamp"))
                 : null;
-        return new ParsedRow(username, userId, assetId, side, quantity, amount, timestamp);
+        return new ParsedRow(username, userId, assetId, side, quantity, unitPrice, timestamp);
     }
 
     private static Long parseLong(String value) {
@@ -172,6 +249,6 @@ public class TradeImportService {
             Long assetId,
             TradeTransactionType side,
             BigDecimal quantity,
-            BigDecimal transactionAmount,
+            BigDecimal unitPrice,
             Instant timestamp) {}
 }

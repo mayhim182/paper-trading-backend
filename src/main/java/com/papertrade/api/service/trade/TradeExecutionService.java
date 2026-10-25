@@ -56,11 +56,18 @@ public class TradeExecutionService {
             Long assetId,
             TradeTransactionType side,
             BigDecimal quantity,
-            BigDecimal transactionAmount,
+            BigDecimal unitPrice,
             Long initiatorId,
             Instant timestamp) {
         requireActiveUser(userId);
         Asset asset = assetRepository.findById(assetId).orElseThrow(() -> new TradeValidationException("Asset not found"));
+        if (quantity.signum() <= 0) {
+            throw new TradeValidationException("Quantity must be positive");
+        }
+        if (unitPrice.signum() <= 0) {
+            throw new TradeValidationException("Unit price must be positive");
+        }
+        BigDecimal transactionAmount = totalTransactionAmount(quantity, unitPrice);
 
         UUID transactionId = UUID.randomUUID();
         Instant tradeTime = timestamp != null ? timestamp : Instant.now();
@@ -83,7 +90,13 @@ public class TradeExecutionService {
         trade.setTimestamp(tradeTime);
         tradeTransactionRepository.save(trade);
 
-        return toResponse(trade, asset.getAssetName());
+        String username =
+                userRepository.findById(userId).map(user -> user.getUsername()).orElse(null);
+        return toResponse(trade, asset.getAssetName(), username);
+    }
+
+    static BigDecimal totalTransactionAmount(BigDecimal quantity, BigDecimal unitPrice) {
+        return quantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
     }
 
     private void requireActiveUser(Long userId) {
@@ -165,10 +178,11 @@ public class TradeExecutionService {
         userHoldingRepository.save(holding);
     }
 
-    static TradeTransactionResponse toResponse(TradeTransaction trade, String assetName) {
+    static TradeTransactionResponse toResponse(TradeTransaction trade, String assetName, String username) {
         return new TradeTransactionResponse(
                 trade.getTransactionId(),
                 trade.getUserId(),
+                username,
                 trade.getAssetId(),
                 assetName,
                 trade.getTransactionType(),

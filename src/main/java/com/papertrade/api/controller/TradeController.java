@@ -2,6 +2,7 @@ package com.papertrade.api.controller;
 
 import com.papertrade.api.security.SecurityUtils;
 import com.papertrade.api.service.trade.TradeExecutionService;
+import com.papertrade.api.model.response.TradeImportHistoryListResponse;
 import com.papertrade.api.model.response.TradeImportResponse;
 import com.papertrade.api.service.trade.TradeImportService;
 import com.papertrade.api.service.trade.TradeQueryService;
@@ -49,6 +50,11 @@ public class TradeController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
     }
 
+    @GetMapping("/trades/imports")
+    public TradeImportHistoryListResponse listTradeImports(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return tradeImportService.listImportHistory(page, size);
+    }
+
     @GetMapping("/trades/imports/{importId}")
     public TradeImportResponse getTradeImport(@PathVariable java.util.UUID importId) {
         return tradeImportService.getImport(importId);
@@ -70,7 +76,7 @@ public class TradeController {
                 request.assetId(),
                 request.side(),
                 request.quantity(),
-                request.transactionAmount(),
+                request.unitPrice(),
                 SecurityUtils.currentUserId(),
                 request.timestamp());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
