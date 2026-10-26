@@ -1,3 +1,31 @@
+# Sample asset import
+
+Use `asset-import-sample.csv`, `asset-import-sample.xls`, or `asset-import-sample.xlsx` against `POST /assets/import` (admin JWT). Processing is async; poll `GET /assets/imports/{importId}`.
+
+Required columns (header names are case-insensitive for Excel; CSV uses exact names):
+
+| Column | Required | Values |
+|--------|----------|--------|
+| `asset_identifier_symbol` | Yes | Unique symbol (e.g. `INFY`) |
+| `asset_name` | Yes for **new** rows | Display name |
+| `asset_type` | Yes for **new** rows | `EQUITY`, `FUTURE`, `OPTION` |
+| `asset_price` | Yes for **new** rows; optional on **update** | Positive number |
+| `status` | No (defaults `ACTIVE` on create) | `ACTIVE`, `INACTIVE`, `DELISTED` |
+
+**Updates:** If the symbol already exists, only `asset_price` and/or `status` are applied; at least one of those must be present.
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"changeme"}' | jq -r .accessToken)
+
+curl -s -X POST http://localhost:8080/assets/import \
+  -H "Authorization: Bearer $TOKEN" \
+  -F file=@asset-import-sample.csv | jq .
+```
+
+---
+
 # Sample purse import
 
 ## File formats

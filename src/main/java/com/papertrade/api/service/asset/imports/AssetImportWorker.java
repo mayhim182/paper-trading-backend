@@ -19,11 +19,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AssetImportWorker {
+
+    private static final Logger log = LoggerFactory.getLogger(AssetImportWorker.class);
 
     private final AssetImportRepository assetImportRepository;
     private final AssetImportFileParser fileParser;
@@ -116,7 +121,31 @@ public class AssetImportWorker {
             failImport(importJob, document, ex.getMessage());
         } catch (IOException ex) {
             failImport(importJob, document, "Failed to read import file");
+        } catch (Throwable ex) {
+            log.error("Asset import {} failed unexpectedly", importId, ex);
+            failImport(importJob, document, fatalErrorMessage(ex));
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markImportFailed(UUID importId, String message) {
+        AssetImport importJob = assetImportRepository.findById(importId).orElse(null);
+        if (importJob == null) {
+            return;
+        }
+        if (importJob.getStatus() != AssetImportStatus.QUEUED
+                && importJob.getStatus() != AssetImportStatus.PROCESSING) {
+            return;
+        }
+        AssetImportResultDocument document = readDocument(importJob);
+        failImport(importJob, document, message);
+    }
+
+    private static String fatalErrorMessage(Throwable ex) {
+        if (ex.getMessage() != null && !ex.getMessage().isBlank()) {
+            return ex.getMessage();
+        }
+        return "Import failed unexpectedly";
     }
 
     private AssetImportRowOutcome processWithDuplicateCheck(AssetImportRawRow row, Set<String> seenSymbols) {

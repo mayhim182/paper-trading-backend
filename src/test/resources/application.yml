@@ -27,3 +27,6 @@ paper-trade:
   purse-import:
     poller-enabled: false
     storage-directory: ${java.io.tmpdir}/paper-trade-test/imports
+  asset-import:
+    poller-enabled: false
+    storage-directory: ${java.io.tmpdir}/paper-trade-test/asset-imports

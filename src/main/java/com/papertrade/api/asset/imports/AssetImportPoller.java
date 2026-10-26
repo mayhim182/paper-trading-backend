@@ -31,8 +31,9 @@ public class AssetImportPoller {
     private void processSafely(UUID importId) {
         try {
             worker.processImport(importId);
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             log.error("Asset import {} failed unexpectedly", importId, ex);
+            worker.markImportFailed(importId, ex.getMessage() != null ? ex.getMessage() : "Import failed unexpectedly");
         }
     }
 }

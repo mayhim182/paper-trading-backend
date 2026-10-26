@@ -50,10 +50,12 @@ class UserControllerIntegrationTest {
 
         String token = adminToken();
 
-        mockMvc.perform(get("/users").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .param("size", "100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.username == 'list-users-trader')].status", hasItem("active")))
-                .andExpect(jsonPath("$[?(@.username == 'admin')].username", hasItem("admin")));
+                .andExpect(jsonPath("$.content[?(@.username == 'list-users-trader')].status", hasItem("active")))
+                .andExpect(jsonPath("$.content[?(@.username == 'admin')].username", hasItem("admin")));
     }
 
     private String adminToken() throws Exception {

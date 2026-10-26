@@ -13,6 +13,8 @@ import com.papertrade.api.service.asset.imports.AssetImportWorker;
 import com.papertrade.api.enums.AssetStatus;
 import com.papertrade.api.repository.AssetRepository;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -137,6 +139,44 @@ class AssetImportIntegrationTest {
         assertThat(newerIndex).isGreaterThanOrEqualTo(0);
         assertThat(olderIndex).isGreaterThanOrEqualTo(0);
         assertThat(newerIndex).isLessThan(olderIndex);
+    }
+
+    @Test
+    void poiExcelLibrariesAreOnClasspath() throws Exception {
+        Class.forName("org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream");
+        Class.forName("org.apache.commons.io.input.UnsynchronizedBufferedReader");
+        Class.forName("org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream");
+        Class.forName("org.apache.commons.collections4.ListValuedMap");
+        Class.forName("org.apache.xmlbeans.XmlObject");
+        Class.forName("org.openxmlformats.schemas.spreadsheetml.x2006.main.StyleSheetDocument");
+    }
+
+    @Test
+    void xlsxImportCompletesSuccessfully() throws Exception {
+        String token = adminToken();
+        Path sample = Path.of("samples/asset-import-sample.xlsx");
+        byte[] bytes = Files.readAllBytes(sample);
+
+        MvcResult accepted = mockMvc.perform(multipart("/assets/import")
+                        .file(new MockMultipartFile(
+                                "file",
+                                "asset-import-sample.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                bytes))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+
+        UUID importId = UUID.fromString(
+                objectMapper.readTree(accepted.getResponse().getContentAsString()).get("importId").asText());
+        assetImportWorker.processImport(importId);
+
+        mockMvc.perform(get("/assets/imports/" + importId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.summary.successRows").value(5));
+
+        assertThat(assetRepository.findByAssetIdentifierSymbol("INFY")).isPresent();
     }
 
     @Test
