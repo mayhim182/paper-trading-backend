@@ -25,12 +25,6 @@ public enum AssetListField {
             AssetListValueType.ASSET_TYPE,
             Set.of(FilterOperator.EQ, FilterOperator.NE, FilterOperator.IN),
             true),
-    ASSET_PRICE(
-            "assetPrice",
-            "assetPrice",
-            AssetListValueType.BIG_DECIMAL,
-            Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
-            true),
     STATUS(
             "status",
             "assetStatus",

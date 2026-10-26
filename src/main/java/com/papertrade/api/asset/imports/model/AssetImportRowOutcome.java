@@ -5,7 +5,6 @@ public record AssetImportRowOutcome(
         String assetIdentifierSymbol,
         String assetName,
         String assetType,
-        String assetPrice,
         String status,
         RowStatus rowStatus,
         Long assetId,

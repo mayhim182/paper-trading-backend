@@ -43,8 +43,7 @@ class TradeControllerIntegrationTest {
                                 {
                                   "assetIdentifierSymbol": "TESTCO",
                                   "assetName": "Test Company",
-                                  "assetType": "EQUITY",
-                                  "assetPrice": 50.00
+                                  "assetType": "EQUITY"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -143,8 +142,7 @@ class TradeControllerIntegrationTest {
                                 {
                                   "assetIdentifierSymbol": "AVGCO",
                                   "assetName": "Average Co",
-                                  "assetType": "EQUITY",
-                                  "assetPrice": 10.00
+                                  "assetType": "EQUITY"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -232,8 +230,7 @@ class TradeControllerIntegrationTest {
                                 {
                                   "assetIdentifierSymbol": "PNLCO",
                                   "assetName": "PnL Co",
-                                  "assetType": "EQUITY",
-                                  "assetPrice": 10.00
+                                  "assetType": "EQUITY"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -360,8 +357,7 @@ class TradeControllerIntegrationTest {
                                 {
                                   "assetIdentifierSymbol": "NOHOLD",
                                   "assetName": "No Holding Co",
-                                  "assetType": "EQUITY",
-                                  "assetPrice": 10.00
+                                  "assetType": "EQUITY"
                                 }
                                 """))
                 .andExpect(status().isCreated())

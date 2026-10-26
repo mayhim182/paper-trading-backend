@@ -167,7 +167,6 @@ public class AssetImportWorker {
                 row.assetIdentifierSymbol(),
                 row.assetName(),
                 row.assetType(),
-                row.assetPrice(),
                 row.status(),
                 AssetImportRowOutcome.RowStatus.FAILED,
                 null,

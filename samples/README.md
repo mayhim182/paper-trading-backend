@@ -9,10 +9,9 @@ Required columns (header names are case-insensitive for Excel; CSV uses exact na
 | `asset_identifier_symbol` | Yes | Unique symbol (e.g. `INFY`) |
 | `asset_name` | Yes for **new** rows | Display name |
 | `asset_type` | Yes for **new** rows | `EQUITY`, `FUTURE`, `OPTION` |
-| `asset_price` | Yes for **new** rows; optional on **update** | Positive number |
-| `status` | No (defaults `ACTIVE` on create) | `ACTIVE`, `INACTIVE`, `DELISTED` |
+| `status` | No on **create** (defaults `ACTIVE`); required on **update** | `ACTIVE`, `INACTIVE` |
 
-**Updates:** If the symbol already exists, only `asset_price` and/or `status` are applied; at least one of those must be present.
+**Updates:** If the symbol already exists, only `status` is applied (other columns are ignored).
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \

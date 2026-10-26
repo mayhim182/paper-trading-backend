@@ -1,6 +1,6 @@
-asset_identifier_symbol,asset_name,asset_type,asset_price,status
-INFY,Infosys Limited,EQUITY,1850.25,ACTIVE
-RELIANCE,Reliance Industries Ltd,EQUITY,2945.00,ACTIVE
-NIFTY24DECFUT,Nifty Dec Future,FUTURE,24500.50,ACTIVE
-BANKNIFTY24DEC25000CE,Bank Nifty 25000 CE,OPTION,125.75,ACTIVE
-OLDCO,Legacy Holdings,EQUITY,42.10,INACTIVE
+asset_identifier_symbol,asset_name,asset_type,status
+INFY,Infosys Limited,EQUITY,ACTIVE
+RELIANCE,Reliance Industries Ltd,EQUITY,ACTIVE
+NIFTY24DECFUT,Nifty Dec Future,FUTURE,ACTIVE
+BANKNIFTY24DEC25000CE,Bank Nifty 25000 CE,OPTION,ACTIVE
+OLDCO,Legacy Holdings,EQUITY,INACTIVE

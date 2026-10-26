@@ -98,7 +98,6 @@ public class AssetService {
         asset.setAssetIdentifierSymbol(assetIdentifierSymbol);
         asset.setAssetName(assetName);
         asset.setAssetType(request.assetType());
-        asset.setAssetPrice(request.assetPrice());
         AssetStatus status = request.status() != null ? request.status() : AssetStatus.ACTIVE;
         asset.setAssetStatus(status);
         asset = assetRepository.save(asset);
@@ -146,10 +145,6 @@ public class AssetService {
         Asset asset = assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
 
         List<String> updatedFields = new ArrayList<>();
-        if (request.assetPrice() != null) {
-            asset.setAssetPrice(request.assetPrice());
-            updatedFields.add("assetPrice");
-        }
         if (request.status() != null) {
             asset.setAssetStatus(request.status());
             updatedFields.add("status");
@@ -278,7 +273,6 @@ public class AssetService {
                 asset.getAssetIdentifierSymbol(),
                 asset.getAssetName(),
                 asset.getAssetType(),
-                asset.getAssetPrice(),
                 asset.getAssetStatus());
     }
 }

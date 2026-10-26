@@ -29,11 +29,7 @@ import org.springframework.stereotype.Component;
 public class AssetImportFileParser {
 
     private static final Set<String> REQUIRED_HEADERS = Set.of(
-            "asset_identifier_symbol",
-            "asset_name",
-            "asset_type",
-            "asset_price",
-            "status");
+            "asset_identifier_symbol", "asset_name", "asset_type", "status");
 
     private final DataFormatter dataFormatter = new DataFormatter();
 
@@ -71,7 +67,6 @@ public class AssetImportFileParser {
                         readCsv(record, headerToOriginal, "asset_identifier_symbol"),
                         readCsv(record, headerToOriginal, "asset_name"),
                         readCsv(record, headerToOriginal, "asset_type"),
-                        readCsv(record, headerToOriginal, "asset_price"),
                         readCsv(record, headerToOriginal, "status")));
             }
             return rows;
@@ -108,7 +103,6 @@ public class AssetImportFileParser {
                         cellValue(row, headerIndex.get("asset_identifier_symbol")),
                         cellValue(row, headerIndex.get("asset_name")),
                         cellValue(row, headerIndex.get("asset_type")),
-                        cellValue(row, headerIndex.get("asset_price")),
                         cellValue(row, headerIndex.get("status"))));
             }
             return rows;

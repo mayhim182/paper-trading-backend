@@ -10,7 +10,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "asset")
@@ -30,9 +29,6 @@ public class Asset {
     @Enumerated(EnumType.STRING)
     @Column(name = "asset_type", nullable = false, length = 16)
     private AssetType assetType;
-
-    @Column(name = "asset_price", nullable = false, precision = 19, scale = 4)
-    private BigDecimal assetPrice;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "asset_status", nullable = false, length = 32)
@@ -68,14 +64,6 @@ public class Asset {
 
     public void setAssetType(AssetType assetType) {
         this.assetType = assetType;
-    }
-
-    public BigDecimal getAssetPrice() {
-        return assetPrice;
-    }
-
-    public void setAssetPrice(BigDecimal assetPrice) {
-        this.assetPrice = assetPrice;
     }
 
     public AssetStatus getAssetStatus() {

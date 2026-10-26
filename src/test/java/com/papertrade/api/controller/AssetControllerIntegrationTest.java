@@ -27,7 +27,7 @@ class AssetControllerIntegrationTest {
     void createAssetWithoutTokenReturnsUnauthorized() throws Exception {
         mockMvc.perform(post("/assets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("RELIANCE", "Reliance Industries Ltd", "EQUITY", "2450.50")))
+                        .content(validCreateBody("RELIANCE", "Reliance Industries Ltd", "EQUITY")))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -38,13 +38,12 @@ class AssetControllerIntegrationTest {
         mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("INFY", "Infosys Limited", "EQUITY", "1500.25")))
+                        .content(validCreateBody("INFY", "Infosys Limited", "EQUITY")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.assetId").isNumber())
                 .andExpect(jsonPath("$.assetIdentifierSymbol").value("INFY"))
                 .andExpect(jsonPath("$.assetName").value("Infosys Limited"))
                 .andExpect(jsonPath("$.assetType").value("EQUITY"))
-                .andExpect(jsonPath("$.assetPrice").value(1500.25))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
@@ -55,7 +54,7 @@ class AssetControllerIntegrationTest {
         mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("WIPRO", "Wipro Limited", "EQUITY", "500.00", "INACTIVE")))
+                        .content(validCreateBody("WIPRO", "Wipro Limited", "EQUITY", "INACTIVE")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
     }
@@ -116,7 +115,7 @@ class AssetControllerIntegrationTest {
         mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("LIST-FILTER", "Unique Asset Name For List", "EQUITY", "99.99")))
+                        .content(validCreateBody("LIST-FILTER", "Unique Asset Name For List", "EQUITY")))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/assets")
@@ -148,7 +147,7 @@ class AssetControllerIntegrationTest {
         MvcResult created = mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("HDFCBANK", "HDFC Bank Limited", "EQUITY", "1650.00")))
+                        .content(validCreateBody("HDFCBANK", "HDFC Bank Limited", "EQUITY")))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -160,7 +159,6 @@ class AssetControllerIntegrationTest {
                 .andExpect(jsonPath("$.assetIdentifierSymbol").value("HDFCBANK"))
                 .andExpect(jsonPath("$.assetName").value("HDFC Bank Limited"))
                 .andExpect(jsonPath("$.assetType").value("EQUITY"))
-                .andExpect(jsonPath("$.assetPrice").value(1650.0))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
@@ -174,12 +172,12 @@ class AssetControllerIntegrationTest {
     }
 
     @Test
-    void adminCanPatchAssetPriceAndStatus() throws Exception {
+    void adminCanPatchAssetStatus() throws Exception {
         String token = adminAccessToken();
         MvcResult created = mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("SBIN", "State Bank of India", "EQUITY", "600.00")))
+                        .content(validCreateBody("SBIN", "State Bank of India", "EQUITY")))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -190,14 +188,12 @@ class AssetControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "assetPrice": 625.50,
                                   "status": "INACTIVE"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assetId").value(assetId))
                 .andExpect(jsonPath("$.assetIdentifierSymbol").value("SBIN"))
-                .andExpect(jsonPath("$.assetPrice").value(625.5))
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
     }
 
@@ -208,7 +204,7 @@ class AssetControllerIntegrationTest {
         mockMvc.perform(patch("/assets/999999")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetPrice\": 100.00}"))
+                        .content("{\"status\": \"INACTIVE\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Asset not found"));
     }
@@ -219,7 +215,7 @@ class AssetControllerIntegrationTest {
         MvcResult created = mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validCreateBody("AXISBANK", "Axis Bank Limited", "EQUITY", "1100.00")))
+                        .content(validCreateBody("AXISBANK", "Axis Bank Limited", "EQUITY")))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -236,7 +232,7 @@ class AssetControllerIntegrationTest {
     @Test
     void createDuplicateAssetIdentifierReturnsConflict() throws Exception {
         String token = adminAccessToken();
-        String body = validCreateBody("TCS", "Tata Consultancy Services", "EQUITY", "3200.00");
+        String body = validCreateBody("TCS", "Tata Consultancy Services", "EQUITY");
 
         mockMvc.perform(post("/assets")
                         .header("Authorization", "Bearer " + token)
@@ -265,21 +261,19 @@ class AssetControllerIntegrationTest {
         return JsonPath.read(loginResult.getResponse().getContentAsString(), "$.accessToken");
     }
 
-    private static String validCreateBody(String symbol, String name, String assetType, String assetPrice) {
-        return validCreateBody(symbol, name, assetType, assetPrice, null);
+    private static String validCreateBody(String symbol, String name, String assetType) {
+        return validCreateBody(symbol, name, assetType, null);
     }
 
-    private static String validCreateBody(
-            String symbol, String name, String assetType, String assetPrice, String status) {
+    private static String validCreateBody(String symbol, String name, String assetType, String status) {
         String statusField = status == null ? "" : ",\n  \"status\": \"" + status + "\"";
         return """
                 {
                   "assetIdentifierSymbol": "%s",
                   "assetName": "%s",
-                  "assetType": "%s",
-                  "assetPrice": %s%s
+                  "assetType": "%s"%s
                 }
                 """
-                .formatted(symbol, name, assetType, assetPrice, statusField);
+                .formatted(symbol, name, assetType, statusField);
     }
 }

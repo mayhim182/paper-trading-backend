@@ -52,19 +52,18 @@ class AssetImportIntegrationTest {
                                 {
                                   "assetIdentifierSymbol": "EXISTING",
                                   "assetName": "Existing Asset",
-                                  "assetType": "EQUITY",
-                                  "assetPrice": 100.00
+                                  "assetType": "EQUITY"
                                 }
                                 """))
                 .andExpect(status().isCreated());
 
         String csv =
                 """
-                asset_identifier_symbol,asset_name,asset_type,asset_price,status
-                NEWONE,New Asset,EQUITY,250.50,ACTIVE
-                EXISTING,Ignored Name,EQUITY,150.00,INACTIVE
-                NEWONE,Duplicate Row,EQUITY,300.00,ACTIVE
-                BADROW,,EQUITY,10.00,ACTIVE
+                asset_identifier_symbol,asset_name,asset_type,status
+                NEWONE,New Asset,EQUITY,ACTIVE
+                EXISTING,Ignored Name,EQUITY,INACTIVE
+                NEWONE,Duplicate Row,EQUITY,ACTIVE
+                BADROW,,EQUITY,ACTIVE
                 """;
 
         MvcResult accepted = mockMvc.perform(multipart("/assets/import")
@@ -94,7 +93,6 @@ class AssetImportIntegrationTest {
                 .isPresent()
                 .get()
                 .satisfies(asset -> {
-                    assertThat(asset.getAssetPrice()).isEqualByComparingTo("150.00");
                     assertThat(asset.getAssetStatus()).isEqualTo(AssetStatus.INACTIVE);
                     assertThat(asset.getAssetName()).isEqualTo("Existing Asset");
                 });
@@ -103,7 +101,7 @@ class AssetImportIntegrationTest {
     @Test
     void adminCanListAssetImportHistoryNewestFirst() throws Exception {
         String token = adminToken();
-        String csvHeader = "asset_identifier_symbol,asset_name,asset_type,asset_price,status\n";
+        String csvHeader = "asset_identifier_symbol,asset_name,asset_type,status\n";
 
         mockMvc.perform(multipart("/assets/import")
                         .file(new MockMultipartFile(

@@ -47,8 +47,7 @@ class TradeImportIntegrationTest {
                                 {
                                   "assetIdentifierSymbol": "XLSXCO",
                                   "assetName": "Xlsx Co",
-                                  "assetType": "EQUITY",
-                                  "assetPrice": 25.00
+                                  "assetType": "EQUITY"
                                 }
                                 """))
                 .andExpect(status().isCreated())
