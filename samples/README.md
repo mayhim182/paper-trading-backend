@@ -1,8 +1,10 @@
 # Sample purse import
 
-## CSV
+## File formats
 
-Use `purse-import-sample.csv` against `POST /users/purse/import`.
+Use `purse-import-sample.csv` or `purse-import-sample.xlsx` (same columns; `.xls` also supported) against `POST /users/purse/import`.
+
+Supported extensions: **CSV**, **XLS**, **XLSX** (first worksheet).
 
 Columns:
 

@@ -3,7 +3,7 @@ package com.papertrade.api.service.purse.imports;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.papertrade.api.config.PaperTradeProperties;
-import com.papertrade.api.purse.PurseImportCsvParser;
+import com.papertrade.api.purse.PurseImportFileParser;
 import com.papertrade.api.exception.PurseImportException;
 import com.papertrade.api.domain.PurseImport;
 import com.papertrade.api.enums.PurseImportStatus;
@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PurseImportWorker {
 
     private final PurseImportRepository purseImportRepository;
-    private final PurseImportCsvParser csvParser;
+    private final PurseImportFileParser fileParser;
     private final PurseImportRowProcessor rowProcessor;
     private final PurseImportStorageService storageService;
     private final ObjectMapper objectMapper;
@@ -32,13 +32,13 @@ public class PurseImportWorker {
 
     public PurseImportWorker(
             PurseImportRepository purseImportRepository,
-            PurseImportCsvParser csvParser,
+            PurseImportFileParser fileParser,
             PurseImportRowProcessor rowProcessor,
             PurseImportStorageService storageService,
             ObjectMapper objectMapper,
             PaperTradeProperties properties) {
         this.purseImportRepository = purseImportRepository;
-        this.csvParser = csvParser;
+        this.fileParser = fileParser;
         this.rowProcessor = rowProcessor;
         this.storageService = storageService;
         this.objectMapper = objectMapper;
@@ -66,7 +66,7 @@ public class PurseImportWorker {
         Long initiatorId = importJob.getUploadedBy();
 
         try {
-            List<PurseImportParsedRow> rows = csvParser.parse(Path.of(importJob.getStoragePath()));
+            List<PurseImportParsedRow> rows = fileParser.parse(Path.of(importJob.getStoragePath()));
             if (rows.size() > maxRows) {
                 failImport(importJob, document, "File exceeds maximum of " + maxRows + " rows");
                 return;

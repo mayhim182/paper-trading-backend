@@ -17,8 +17,10 @@ import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserPurseRepository;
 import com.papertrade.api.repository.UserRepository;
+import com.papertrade.api.imports.TabularImportTestSupport;
 import com.papertrade.api.service.purse.imports.PurseImportWorker;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -97,6 +99,53 @@ class PurseImportIntegrationTest {
                         .get()
                         .getBalance())
                 .isEqualByComparingTo("1000.00");
+    }
+
+    @Test
+    void asyncImportProcessesXlsxRows() throws Exception {
+        User client = createActiveUser("client-xlsx", Role.USER);
+
+        byte[] xlsx = TabularImportTestSupport.xlsxBytes(
+                List.of("username", "transaction_type", "amount", "comment"),
+                List.of(List.of("client-xlsx", "CASH_IN", "750.25", "From spreadsheet")));
+
+        String token = adminToken();
+
+        MvcResult accepted = mockMvc.perform(multipart("/users/purse/import")
+                        .file(new MockMultipartFile(
+                                "file",
+                                "purse.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                xlsx))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+
+        UUID importId = UUID.fromString(
+                objectMapper.readTree(accepted.getResponse().getContentAsString()).get("importId").asText());
+
+        purseImportWorker.processImport(importId);
+
+        mockMvc.perform(get("/users/purse/imports/" + importId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.summary.successRows").value(1));
+
+        assertThat(userPurseRepository
+                        .findFirstByUserIdOrderByPurseEntryIdDesc(client.getUserId())
+                        .get()
+                        .getBalance())
+                .isEqualByComparingTo("750.25");
+    }
+
+    @Test
+    void rejectsUnsupportedPurseImportExtension() throws Exception {
+        String token = adminToken();
+        mockMvc.perform(multipart("/users/purse/import")
+                        .file(new MockMultipartFile("file", "purse.txt", "text/plain", "x".getBytes(StandardCharsets.UTF_8)))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Only CSV, XLS, and XLSX files are supported"));
     }
 
     @Test

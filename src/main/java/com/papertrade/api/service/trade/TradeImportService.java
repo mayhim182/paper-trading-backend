@@ -13,22 +13,19 @@ import com.papertrade.api.model.response.TradeImportHistoryItemResponse;
 import com.papertrade.api.model.response.TradeImportHistoryListResponse;
 import com.papertrade.api.model.response.TradeImportResponse;
 import com.papertrade.api.exception.TradeValidationException;
-import java.io.BufferedReader;
+import com.papertrade.api.imports.ImportFileExtensions;
+import com.papertrade.api.imports.TabularImportData;
+import com.papertrade.api.imports.TabularImportFileReader;
+import com.papertrade.api.imports.TabularImportRow;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,18 +40,21 @@ public class TradeImportService {
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
     private final PaperTradeProperties properties;
+    private final TabularImportFileReader tabularImportFileReader;
 
     public TradeImportService(
             TradeImportRepository tradeImportRepository,
             TradeExecutionService tradeExecutionService,
             UserRepository userRepository,
             ObjectMapper objectMapper,
-            PaperTradeProperties properties) {
+            PaperTradeProperties properties,
+            TabularImportFileReader tabularImportFileReader) {
         this.tradeImportRepository = tradeImportRepository;
         this.tradeExecutionService = tradeExecutionService;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
         this.properties = properties;
+        this.tabularImportFileReader = tabularImportFileReader;
     }
 
     @Transactional
@@ -68,38 +68,41 @@ public class TradeImportService {
         if (fileName == null || fileName.isBlank()) {
             fileName = "upload.csv";
         }
+        if (!ImportFileExtensions.isSupported(fileName)) {
+            throw new TradeValidationException(ImportFileExtensions.SUPPORTED_MESSAGE);
+        }
         List<TradeImportResponse.TradeImportRowResult> rows = new ArrayList<>();
         int success = 0;
         int failed = 0;
 
-        try (BufferedReader reader =
-                new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
-            CSVParser parser = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).build().parse(reader);
-            int line = 1;
-            for (CSVRecord record : parser) {
-                line++;
-                try {
-                    ParsedRow parsed = parseRow(record);
-                    User user = resolveUser(parsed.username, parsed.userId);
-                    tradeExecutionService.executeTrade(
-                            user.getUserId(),
-                            parsed.assetId,
-                            parsed.side,
-                            parsed.quantity,
-                            parsed.unitPrice,
-                            initiatorId,
-                            parsed.timestamp);
-                    rows.add(new TradeImportResponse.TradeImportRowResult(
-                            line, user.getUsername(), user.getUserId(), "SUCCESS", null));
-                    success++;
-                } catch (Exception ex) {
-                    failed++;
-                    rows.add(new TradeImportResponse.TradeImportRowResult(
-                            line, null, null, "FAILED", ex.getMessage()));
-                }
-            }
+        TabularImportData tabularData;
+        try {
+            tabularData = tabularImportFileReader.read(file.getInputStream(), fileName);
         } catch (IOException ex) {
-            throw new TradeValidationException("Failed to read CSV");
+            throw new TradeValidationException("Failed to read import file");
+        }
+
+        for (TabularImportRow tabularRow : tabularData.rows()) {
+            int line = tabularRow.lineNumber();
+            try {
+                ParsedRow parsed = parseRow(tabularRow.values());
+                User user = resolveUser(parsed.username, parsed.userId);
+                tradeExecutionService.executeTrade(
+                        user.getUserId(),
+                        parsed.assetId,
+                        parsed.side,
+                        parsed.quantity,
+                        parsed.unitPrice,
+                        initiatorId,
+                        parsed.timestamp);
+                rows.add(new TradeImportResponse.TradeImportRowResult(
+                        line, user.getUsername(), user.getUserId(), "SUCCESS", null));
+                success++;
+            } catch (Exception ex) {
+                failed++;
+                rows.add(new TradeImportResponse.TradeImportRowResult(
+                        line, null, null, "FAILED", ex.getMessage()));
+            }
         }
 
         int totalRows = success + failed;
@@ -217,9 +220,7 @@ public class TradeImportService {
                 .orElseThrow(() -> new TradeValidationException("User not found: " + username));
     }
 
-    private ParsedRow parseRow(CSVRecord record) {
-        Map<String, String> map = new HashMap<>();
-        record.toMap().forEach((k, v) -> map.put(k.toLowerCase(Locale.ROOT).trim(), v != null ? v.trim() : ""));
+    private ParsedRow parseRow(Map<String, String> map) {
         Long userId = parseLong(map.get("user_id"));
         String username = map.get("username");
         Long assetId = parseLong(map.get("asset_id"));

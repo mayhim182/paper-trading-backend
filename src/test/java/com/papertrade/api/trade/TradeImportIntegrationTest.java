@@ -9,7 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
+import com.papertrade.api.imports.TabularImportTestSupport;
+import com.papertrade.api.service.purse.imports.PurseImportWorker;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -28,6 +32,72 @@ class TradeImportIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private PurseImportWorker purseImportWorker;
+
+    @Test
+    void importTradesFromXlsx() throws Exception {
+        String token = adminToken();
+
+        MvcResult assetResult = mockMvc.perform(post("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetIdentifierSymbol": "XLSXCO",
+                                  "assetName": "Xlsx Co",
+                                  "assetType": "EQUITY",
+                                  "assetPrice": 25.00
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number assetId = JsonPath.read(assetResult.getResponse().getContentAsString(), "$.assetId");
+
+        mockMvc.perform(post("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "xlsx-trader",
+                                  "password": "password123",
+                                  "firstName": "X",
+                                  "lastName": "L",
+                                  "dateOfBirth": "1990-01-01",
+                                  "status": "active"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        MvcResult purseImport = mockMvc.perform(multipart("/users/purse/import")
+                        .file(new MockMultipartFile(
+                                "file",
+                                "seed.csv",
+                                "text/csv",
+                                "username,transaction_type,amount,comment\nxlsx-trader,CASH_IN,5000.00,seed\n"
+                                        .getBytes(StandardCharsets.UTF_8)))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+        purseImportWorker.processImport(UUID.fromString(
+                objectMapper.readTree(purseImport.getResponse().getContentAsString()).get("importId").asText()));
+
+        byte[] xlsx = TabularImportTestSupport.xlsxBytes(
+                List.of("username", "asset_id", "side", "quantity", "price_per_asset"),
+                List.of(List.of("xlsx-trader", assetId.toString(), "BUY", "2", "25.00")));
+
+        mockMvc.perform(multipart("/users/trades/import")
+                        .file(new MockMultipartFile(
+                                "file",
+                                "trades.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                xlsx))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.summary.successRows").value(1));
+    }
 
     @Test
     void listTradeImportHistoryReturnsSummaryWithoutRows() throws Exception {

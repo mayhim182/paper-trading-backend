@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.papertrade.api.config.PaperTradeProperties;
 import com.papertrade.api.exception.PurseImportException;
+import com.papertrade.api.imports.ImportFileExtensions;
 import com.papertrade.api.domain.PurseImport;
 import com.papertrade.api.enums.PurseImportStatus;
 import com.papertrade.api.exception.InvalidUserListQueryException;
@@ -48,8 +49,8 @@ public class PurseImportService {
             throw new PurseImportException("File is required");
         }
         String originalName = file.getOriginalFilename();
-        if (originalName == null || !(originalName.toLowerCase().endsWith(".csv"))) {
-            throw new PurseImportException("Only CSV files are supported");
+        if (!ImportFileExtensions.isSupported(originalName)) {
+            throw new PurseImportException(ImportFileExtensions.SUPPORTED_MESSAGE);
         }
 
         UUID importId = UUID.randomUUID();
