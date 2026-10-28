@@ -1,6 +1,8 @@
 package com.papertrade.api.domain;
 
+import com.papertrade.api.enums.BrokerageType;
 import com.papertrade.api.enums.UserStatus;
+import com.papertrade.api.user.BrokeragePolicy;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -42,6 +45,13 @@ public class UserProfile {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "brokerage_type", nullable = false, length = 16)
+    private BrokerageType brokerageType = BrokeragePolicy.DEFAULT_TYPE;
+
+    @Column(name = "brokerage_value", nullable = false, precision = 19, scale = 4)
+    private BigDecimal brokerageValue = BrokeragePolicy.DEFAULT_VALUE;
 
     public Long getUserId() {
         return userId;
@@ -105,5 +115,21 @@ public class UserProfile {
 
     public void setStatus(UserStatus status) {
         this.status = status;
+    }
+
+    public BrokerageType getBrokerageType() {
+        return brokerageType;
+    }
+
+    public void setBrokerageType(BrokerageType brokerageType) {
+        this.brokerageType = brokerageType;
+    }
+
+    public BigDecimal getBrokerageValue() {
+        return brokerageValue;
+    }
+
+    public void setBrokerageValue(BigDecimal brokerageValue) {
+        this.brokerageValue = brokerageValue;
     }
 }

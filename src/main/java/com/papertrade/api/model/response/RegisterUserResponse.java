@@ -1,7 +1,9 @@
 package com.papertrade.api.model.response;
 
+import com.papertrade.api.enums.BrokerageType;
 import com.papertrade.api.enums.Role;
 import com.papertrade.api.enums.UserStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -16,4 +18,6 @@ public record RegisterUserResponse(
         LocalDate dateOfBirth,
         String contactNumber,
         String email,
-        UserStatus status) {}
+        UserStatus status,
+        BrokerageType brokerageType,
+        BigDecimal brokerageValue) {}

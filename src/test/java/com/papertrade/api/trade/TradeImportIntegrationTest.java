@@ -54,7 +54,7 @@ class TradeImportIntegrationTest {
                 .andReturn();
         Number assetId = JsonPath.read(assetResult.getResponse().getContentAsString(), "$.assetId");
 
-        mockMvc.perform(post("/users")
+        MvcResult userResult = mockMvc.perform(post("/users")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -67,7 +67,9 @@ class TradeImportIntegrationTest {
                                   "status": "active"
                                 }
                                 """))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn();
+        long userId = ((Number) JsonPath.read(userResult.getResponse().getContentAsString(), "$.userId")).longValue();
 
         MvcResult purseImport = mockMvc.perform(multipart("/users/purse/import")
                         .file(new MockMultipartFile(
@@ -96,6 +98,11 @@ class TradeImportIntegrationTest {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.summary.successRows").value(1));
+
+        // Imported BUY 2 x 25 = 50 plus default 20% brokerage (10) is debited from the 5000 seed
+        mockMvc.perform(get("/users/" + userId + "/purse").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentBalance").value(4940.0));
     }
 
     @Test

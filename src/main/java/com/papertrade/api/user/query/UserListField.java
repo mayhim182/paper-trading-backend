@@ -62,6 +62,20 @@ public enum UserListField {
             "status",
             UserListValueType.USER_STATUS,
             Set.of(FilterOperator.EQ, FilterOperator.NE, FilterOperator.IN),
+            true),
+    BROKERAGE_TYPE(
+            "brokerageType",
+            UserEntityPart.PROFILE,
+            "brokerageType",
+            UserListValueType.BROKERAGE_TYPE,
+            Set.of(FilterOperator.EQ, FilterOperator.NE, FilterOperator.IN),
+            true),
+    BROKERAGE_VALUE(
+            "brokerageValue",
+            UserEntityPart.PROFILE,
+            "brokerageValue",
+            UserListValueType.BIG_DECIMAL,
+            Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
             true);
 
     private final String apiName;

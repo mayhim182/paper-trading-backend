@@ -6,6 +6,7 @@ import com.papertrade.api.exception.DuplicateAssetIdentifierException;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
 import com.papertrade.api.exception.InvalidAssetListQueryException;
+import com.papertrade.api.exception.InvalidBrokerageException;
 import com.papertrade.api.exception.InvalidHoldingListQueryException;
 import com.papertrade.api.exception.InvalidLeaderboardQueryException;
 import com.papertrade.api.exception.InvalidTradeListQueryException;
@@ -101,6 +102,12 @@ public class ApiExceptionHandler {
     ResponseEntity<Map<String, String>> handleAssetNotFound(AssetNotFoundException ex) {
         log.debug("event=asset.not_found message={}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Asset not found"));
+    }
+
+    @ExceptionHandler(InvalidBrokerageException.class)
+    ResponseEntity<Map<String, String>> handleInvalidBrokerage(InvalidBrokerageException ex) {
+        log.debug("event=user.brokerage.invalid message={}", ex.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 
     @ExceptionHandler(EmptyPatchRequestException.class)

@@ -1,12 +1,15 @@
 package com.papertrade.api.user.query;
 
+import com.papertrade.api.enums.BrokerageType;
 import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.exception.InvalidUserListQueryException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 final class UserFilterValueCoercer {
 
@@ -57,5 +60,36 @@ final class UserFilterValueCoercer {
                     }
                 })
                 .toList();
+    }
+
+    static BigDecimal asBigDecimal(UserListFilter filter) {
+        String raw = filter.value().trim();
+        try {
+            return new BigDecimal(raw);
+        } catch (NumberFormatException ex) {
+            throw new InvalidUserListQueryException(
+                    "Invalid numeric value for field " + filter.field().apiName() + ": " + raw);
+        }
+    }
+
+    static BrokerageType asBrokerageType(UserListFilter filter) {
+        return parseBrokerageType(filter, filter.value().trim());
+    }
+
+    static List<BrokerageType> asBrokerageTypeList(UserListFilter filter) {
+        return Arrays.stream(filter.value().split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .map(value -> parseBrokerageType(filter, value))
+                .toList();
+    }
+
+    private static BrokerageType parseBrokerageType(UserListFilter filter, String raw) {
+        try {
+            return BrokerageType.valueOf(raw.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidUserListQueryException(
+                    "Invalid brokerage type value for field " + filter.field().apiName() + ": " + raw);
+        }
     }
 }

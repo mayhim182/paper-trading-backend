@@ -4,5 +4,7 @@ public enum UserListValueType {
     STRING,
     LOCAL_DATE,
     INSTANT,
-    USER_STATUS
+    USER_STATUS,
+    BROKERAGE_TYPE,
+    BIG_DECIMAL
 }

@@ -3,6 +3,7 @@ package com.papertrade.api.service.trade;
 import com.papertrade.api.domain.Asset;
 import com.papertrade.api.domain.Transaction;
 import com.papertrade.api.domain.UserHolding;
+import com.papertrade.api.domain.UserProfile;
 import com.papertrade.api.domain.UserPurse;
 import com.papertrade.api.enums.PurseEntryStatus;
 import com.papertrade.api.enums.TransactionType;
@@ -16,6 +17,7 @@ import com.papertrade.api.repository.UserPurseRepository;
 import com.papertrade.api.repository.UserRepository;
 import com.papertrade.api.exception.TradeValidationException;
 import com.papertrade.api.model.response.TransactionResponse;
+import com.papertrade.api.service.brokerage.BrokerageService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -33,6 +35,7 @@ public class TradeExecutionService {
     private final UserPurseRepository userPurseRepository;
     private final UserHoldingRepository userHoldingRepository;
     private final TransactionRepository transactionRepository;
+    private final BrokerageService brokerageService;
 
     public TradeExecutionService(
             UserRepository userRepository,
@@ -40,13 +43,15 @@ public class TradeExecutionService {
             AssetRepository assetRepository,
             UserPurseRepository userPurseRepository,
             UserHoldingRepository userHoldingRepository,
-            TransactionRepository transactionRepository) {
+            TransactionRepository transactionRepository,
+            BrokerageService brokerageService) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.assetRepository = assetRepository;
         this.userPurseRepository = userPurseRepository;
         this.userHoldingRepository = userHoldingRepository;
         this.transactionRepository = transactionRepository;
+        this.brokerageService = brokerageService;
     }
 
     @Transactional
@@ -58,7 +63,7 @@ public class TradeExecutionService {
             BigDecimal unitPrice,
             Long initiatorId,
             Instant timestamp) {
-        requireActiveUser(userId);
+        UserProfile profile = requireActiveUser(userId);
         Asset asset = assetRepository.findById(assetId).orElseThrow(() -> new TradeValidationException("Asset not found"));
         if (quantity.signum() <= 0) {
             throw new TradeValidationException("Quantity must be positive");
@@ -66,17 +71,24 @@ public class TradeExecutionService {
         if (unitPrice.signum() <= 0) {
             throw new TradeValidationException("Unit price must be positive");
         }
-        BigDecimal transactionAmount = totalTransactionAmount(quantity, unitPrice);
+        BigDecimal tradeValue = totalTransactionAmount(quantity, unitPrice);
+        BigDecimal brokerage = brokerageService.calculateBrokerage(profile, tradeValue);
 
         UUID transactionId = UUID.randomUUID();
         Instant tradeTime = timestamp != null ? timestamp : Instant.now();
 
         String purseComment = tradePurseComment(side, asset);
+        BigDecimal transactionAmount;
         BigDecimal realisedPnl = null;
         if (side == TransactionType.BUY) {
+            transactionAmount = tradeValue.add(brokerage);
             applyPurseDelta(userId, initiatorId, transactionId, TransactionType.CASH_OUT, transactionAmount, purseComment);
             addHolding(userId, assetId, quantity, transactionAmount, unitPrice, tradeTime);
         } else {
+            if (brokerage.compareTo(tradeValue) > 0) {
+                throw new TradeValidationException("Brokerage exceeds sell amount");
+            }
+            transactionAmount = tradeValue.subtract(brokerage);
             BigDecimal costBasis = removeHoldingAndComputeCostBasis(userId, assetId, quantity);
             realisedPnl = transactionAmount.subtract(costBasis);
             applyPurseDelta(userId, initiatorId, transactionId, TransactionType.CASH_IN, transactionAmount, purseComment);
@@ -107,15 +119,12 @@ public class TradeExecutionService {
         return "Trade " + action + ": " + asset.getAssetName();
     }
 
-    private void requireActiveUser(Long userId) {
+    private UserProfile requireActiveUser(Long userId) {
         userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
-        UserStatus status = userProfileRepository
+        return userProfileRepository
                 .findByUser_UserId(userId)
-                .map(profile -> profile.getStatus())
-                .orElse(UserStatus.inactive);
-        if (status != UserStatus.active) {
-            throw new TradeValidationException("User is not active");
-        }
+                .filter(profile -> profile.getStatus() == UserStatus.active)
+                .orElseThrow(() -> new TradeValidationException("User is not active"));
     }
 
     private void applyPurseDelta(
@@ -183,16 +192,21 @@ public class TradeExecutionService {
                 break;
             }
             BigDecimal sellFromLot = lot.getQuantity().min(remainingToSell);
-            costBasis = costBasis.add(
-                    sellFromLot.multiply(lot.getUnitPrice()).setScale(2, RoundingMode.HALF_UP));
             BigDecimal lotRemainingQty = lot.getQuantity().subtract(sellFromLot);
             remainingToSell = remainingToSell.subtract(sellFromLot);
+            // Cost comes from the lot's purchase amount (which includes buy brokerage), not unit price.
+            // The remaining lot keeps purchaseAmount minus the allocated cost so no rounding cent is lost.
+            BigDecimal allocatedCost = lotRemainingQty.signum() == 0
+                    ? lot.getPurchaseAmount()
+                    : lot.getPurchaseAmount()
+                            .multiply(sellFromLot)
+                            .divide(lot.getQuantity(), 2, RoundingMode.HALF_UP);
+            costBasis = costBasis.add(allocatedCost);
             if (lotRemainingQty.signum() == 0) {
                 userHoldingRepository.delete(lot);
             } else {
                 lot.setQuantity(lotRemainingQty);
-                lot.setPurchaseAmount(
-                        lot.getUnitPrice().multiply(lotRemainingQty).setScale(2, RoundingMode.HALF_UP));
+                lot.setPurchaseAmount(lot.getPurchaseAmount().subtract(allocatedCost));
                 userHoldingRepository.save(lot);
             }
         }

@@ -3,6 +3,7 @@ package com.papertrade.api.user.query;
 import com.papertrade.api.domain.User;
 import com.papertrade.api.enums.FilterOperator;
 import com.papertrade.api.domain.UserProfile;
+import com.papertrade.api.enums.BrokerageType;
 import com.papertrade.api.enums.UserStatus;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
@@ -11,6 +12,7 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -47,6 +49,33 @@ public class UserSpecificationBuilder {
             case LOCAL_DATE -> buildLocalDatePredicate(criteriaBuilder, path, operator, UserFilterValueCoercer.asLocalDate(filter));
             case INSTANT -> buildInstantPredicate(criteriaBuilder, path, operator, UserFilterValueCoercer.asInstant(filter));
             case USER_STATUS -> buildStatusPredicate(criteriaBuilder, path, operator, filter);
+            case BROKERAGE_TYPE -> buildBrokerageTypePredicate(criteriaBuilder, path, operator, filter);
+            case BIG_DECIMAL -> buildBigDecimalPredicate(criteriaBuilder, path, operator, UserFilterValueCoercer.asBigDecimal(filter));
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private Predicate buildBrokerageTypePredicate(
+            CriteriaBuilder criteriaBuilder, Path<?> path, FilterOperator operator, UserListFilter filter) {
+        Expression<BrokerageType> expression = (Expression<BrokerageType>) path;
+        return switch (operator) {
+            case EQ -> criteriaBuilder.equal(expression, UserFilterValueCoercer.asBrokerageType(filter));
+            case NE -> criteriaBuilder.notEqual(expression, UserFilterValueCoercer.asBrokerageType(filter));
+            case IN -> expression.in(UserFilterValueCoercer.asBrokerageTypeList(filter));
+            default -> throw unsupported(operator);
+        };
+    }
+
+    private Predicate buildBigDecimalPredicate(
+            CriteriaBuilder criteriaBuilder, Path<?> path, FilterOperator operator, BigDecimal value) {
+        Expression<BigDecimal> expression = path.as(BigDecimal.class);
+        return switch (operator) {
+            case EQ -> criteriaBuilder.equal(expression, value);
+            case GT -> criteriaBuilder.greaterThan(expression, value);
+            case GTE -> criteriaBuilder.greaterThanOrEqualTo(expression, value);
+            case LT -> criteriaBuilder.lessThan(expression, value);
+            case LTE -> criteriaBuilder.lessThanOrEqualTo(expression, value);
+            default -> throw unsupported(operator);
         };
     }
 

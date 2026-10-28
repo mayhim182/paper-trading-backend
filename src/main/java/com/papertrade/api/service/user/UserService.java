@@ -2,11 +2,13 @@ package com.papertrade.api.service.user;
 
 import com.papertrade.api.domain.User;
 import com.papertrade.api.domain.UserProfile;
+import com.papertrade.api.enums.BrokerageType;
 import com.papertrade.api.enums.Role;
 import com.papertrade.api.enums.TransactionType;
 import com.papertrade.api.enums.UserStatus;
 import com.papertrade.api.exception.DuplicateUsernameException;
 import com.papertrade.api.exception.EmptyPatchRequestException;
+import com.papertrade.api.exception.InvalidBrokerageException;
 import com.papertrade.api.exception.UserNotFoundException;
 import com.papertrade.api.logging.UserAuditLog;
 import com.papertrade.api.model.request.PatchUserRequest;
@@ -18,6 +20,7 @@ import com.papertrade.api.model.response.UserResponse;
 import com.papertrade.api.repository.TransactionRepository;
 import com.papertrade.api.repository.UserProfileRepository;
 import com.papertrade.api.repository.UserRepository;
+import com.papertrade.api.user.BrokeragePolicy;
 import com.papertrade.api.user.query.UserListQuery;
 import com.papertrade.api.user.query.UserListQueryParser;
 import com.papertrade.api.user.query.UserListQueryValidator;
@@ -82,6 +85,15 @@ public class UserService {
             throw new DuplicateUsernameException(username);
         }
 
+        BrokerageType brokerageType = BrokeragePolicy.resolveType(request.brokerageType());
+        BigDecimal brokerageValue = BrokeragePolicy.resolveValue(request.brokerageValue());
+        try {
+            BrokeragePolicy.validate(brokerageType, brokerageValue);
+        } catch (InvalidBrokerageException ex) {
+            userAuditLog.registrationRejected(username, "invalid_brokerage");
+            throw ex;
+        }
+
         Instant onboardingDate = Instant.now();
         User user = new User();
         user.setUsername(username);
@@ -100,6 +112,8 @@ public class UserService {
         profile.setContactNumber(normalizeOptional(request.contactNumber()));
         profile.setEmail(normalizeOptional(request.email()));
         profile.setStatus(status);
+        profile.setBrokerageType(brokerageType);
+        profile.setBrokerageValue(brokerageValue);
         userProfileRepository.save(profile);
 
         userAuditLog.userOnboarded(user.getUserId(), user.getUsername(), onboardedByAdminId);
@@ -117,6 +131,14 @@ public class UserService {
         UserProfile profile = userProfileRepository
                 .findByUser_UserId(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
+
+        // A partial brokerage update must still satisfy the rules when combined with the stored half,
+        // e.g. raising only the value above 100 on a PERCENTAGE user.
+        if (request.brokerageType() != null || request.brokerageValue() != null) {
+            BrokeragePolicy.validate(
+                    request.brokerageType() != null ? request.brokerageType() : profile.getBrokerageType(),
+                    request.brokerageValue() != null ? request.brokerageValue() : profile.getBrokerageValue());
+        }
 
         List<String> updatedFields = new ArrayList<>();
         if (request.password() != null) {
@@ -146,6 +168,14 @@ public class UserService {
         if (request.status() != null) {
             profile.setStatus(request.status());
             updatedFields.add("status");
+        }
+        if (request.brokerageType() != null) {
+            profile.setBrokerageType(request.brokerageType());
+            updatedFields.add("brokerageType");
+        }
+        if (request.brokerageValue() != null) {
+            profile.setBrokerageValue(request.brokerageValue());
+            updatedFields.add("brokerageValue");
         }
 
         userRepository.save(user);
@@ -209,7 +239,9 @@ public class UserService {
                 profile != null ? profile.getDateOfBirth() : null,
                 user.getOnboardingDate(),
                 user.getOnboardedBy(),
-                profile != null ? profile.getStatus() : null);
+                profile != null ? profile.getStatus() : null,
+                profile != null ? profile.getBrokerageType() : null,
+                profile != null ? profile.getBrokerageValue() : null);
     }
 
     private static RegisterUserResponse toResponse(User user, UserProfile profile) {
@@ -224,7 +256,9 @@ public class UserService {
                 profile.getDateOfBirth(),
                 profile.getContactNumber(),
                 profile.getEmail(),
-                profile.getStatus());
+                profile.getStatus(),
+                profile.getBrokerageType(),
+                profile.getBrokerageValue());
     }
 
     private static String normalizeOptional(String value) {

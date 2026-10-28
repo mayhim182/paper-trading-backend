@@ -50,11 +50,17 @@ class UserControllerIntegrationTest {
 
         String token = adminToken();
 
+        // Filter per user so the assertions don't depend on how many users other tests have created.
         mockMvc.perform(get("/users")
                         .header("Authorization", "Bearer " + token)
-                        .param("size", "100"))
+                        .param("filter[username][eq]", "list-users-trader"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[?(@.username == 'list-users-trader')].status", hasItem("active")))
+                .andExpect(jsonPath("$.content[?(@.username == 'list-users-trader')].status", hasItem("active")));
+
+        mockMvc.perform(get("/users")
+                        .header("Authorization", "Bearer " + token)
+                        .param("filter[username][eq]", "admin"))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.username == 'admin')].username", hasItem("admin")));
     }
 
