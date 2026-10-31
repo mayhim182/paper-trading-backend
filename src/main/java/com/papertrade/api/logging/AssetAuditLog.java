@@ -44,6 +44,10 @@ public class AssetAuditLog {
                 filterCount);
     }
 
+    public void assetsExported(Long requestedByAdminId, String format, int assetCount) {
+        log.info("event=asset.export requestedBy={} format={} assetCount={}", requestedByAdminId, format, assetCount);
+    }
+
     public void assetImportsListed(Long requestedByAdminId, int page, int size, long totalElements) {
         log.info(
                 "event=asset.import.list requestedBy={} page={} size={} totalElements={}",

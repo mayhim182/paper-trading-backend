@@ -2,6 +2,8 @@
 
 Use `asset-import-sample.csv`, `asset-import-sample.xls`, or `asset-import-sample.xlsx` against `POST /assets/import` (admin JWT). Processing is async; poll `GET /assets/imports/{importId}`.
 
+To edit the real catalog instead, download it with `GET /assets/export?format=xlsx` (or `format=csv`): it returns every asset in this exact column layout, so you can change prices/status and upload the same file back. Re-uploading stamps every price in the file with the upload time.
+
 Required columns (header names are case-insensitive for Excel; CSV uses exact names):
 
 | Column | Required | Values |
@@ -9,9 +11,10 @@ Required columns (header names are case-insensitive for Excel; CSV uses exact na
 | `asset_identifier_symbol` | Yes | Unique symbol (e.g. `INFY`) |
 | `asset_name` | Yes for **new** rows | Display name |
 | `asset_type` | Yes for **new** rows | `EQUITY`, `FUTURE`, `OPTION` |
-| `status` | No on **create** (defaults `ACTIVE`); required on **update** | `ACTIVE`, `INACTIVE` |
+| `status` | No on **create** (defaults `ACTIVE`) | `ACTIVE`, `INACTIVE` |
+| `asset_price` | No (optional column; blank cell = no price) | Positive number, up to 4 decimals |
 
-**Updates:** If the symbol already exists, only `status` is applied (other columns are ignored).
+**Updates:** If the symbol already exists, only `status` and/or `asset_price` are applied (other columns are ignored); at least one of the two must be present. Setting a price also stamps `priceUpdatedAt` with the import time, which is what unrealised P&L is "as of".
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \

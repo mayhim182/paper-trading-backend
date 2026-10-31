@@ -5,5 +5,6 @@ public record AssetImportRawRow(
         String assetIdentifierSymbol,
         String assetName,
         String assetType,
-        String status
+        String status,
+        String assetPrice
 ) {}

@@ -15,6 +15,7 @@ import com.papertrade.api.model.request.PatchUserRequest;
 import com.papertrade.api.model.request.RegisterUserRequest;
 import com.papertrade.api.model.response.RealisedPnlSummaryResponse;
 import com.papertrade.api.model.response.RegisterUserResponse;
+import com.papertrade.api.model.response.UserDetailResponse;
 import com.papertrade.api.model.response.UserListResponse;
 import com.papertrade.api.model.response.UserResponse;
 import com.papertrade.api.repository.TransactionRepository;
@@ -54,6 +55,7 @@ public class UserService {
     private final UserListQueryParser userListQueryParser;
     private final UserListQueryValidator userListQueryValidator;
     private final TransactionRepository transactionRepository;
+    private final UserHoldingService userHoldingService;
     private final Clock clock;
 
     public UserService(
@@ -65,6 +67,7 @@ public class UserService {
             UserListQueryParser userListQueryParser,
             UserListQueryValidator userListQueryValidator,
             TransactionRepository transactionRepository,
+            UserHoldingService userHoldingService,
             Clock clock) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
@@ -74,6 +77,7 @@ public class UserService {
         this.userListQueryParser = userListQueryParser;
         this.userListQueryValidator = userListQueryValidator;
         this.transactionRepository = transactionRepository;
+        this.userHoldingService = userHoldingService;
         this.clock = clock;
     }
 
@@ -186,14 +190,14 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponse getUserById(Long userId, Long requestedByAdminId) {
+    public UserDetailResponse getUserById(Long userId, Long requestedByAdminId) {
         User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
         UserProfile profile = userProfileRepository
                 .findByUser_UserId(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
         user.setProfile(profile);
         userAuditLog.userViewed(userId, requestedByAdminId);
-        return toUserResponse(user);
+        return new UserDetailResponse(toUserResponse(user), userHoldingService.getUnrealisedPnlSummary(userId));
     }
 
     @Transactional(readOnly = true)

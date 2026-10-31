@@ -10,6 +10,7 @@ import com.papertrade.api.holding.query.HoldingListQueryParser;
 import com.papertrade.api.holding.query.HoldingListQueryValidator;
 import com.papertrade.api.model.response.HoldingListResponse;
 import com.papertrade.api.model.response.HoldingResponse;
+import com.papertrade.api.model.response.UnrealisedPnlSummaryResponse;
 import com.papertrade.api.repository.AssetRepository;
 import com.papertrade.api.repository.UserHoldingRepository;
 import com.papertrade.api.repository.UserRepository;
@@ -17,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -64,10 +66,18 @@ public class UserHoldingService {
         return toListResponse(aggregateForUser(userId), query);
     }
 
+    @Transactional(readOnly = true)
+    public UnrealisedPnlSummaryResponse getUnrealisedPnlSummary(Long userId) {
+        requireUser(userId);
+        return holdingAggregator.summarise(aggregateForUser(userId));
+    }
+
     private List<HoldingResponse> aggregateForUser(Long userId) {
-        Map<Long, Asset> assets = assetRepository.findAll().stream().collect(Collectors.toMap(Asset::getAssetId, Function.identity()));
         List<UserHolding> lots =
                 userHoldingRepository.findByUserIdAndQuantityGreaterThan(userId, BigDecimal.ZERO);
+        Set<Long> assetIds = lots.stream().map(UserHolding::getAssetId).collect(Collectors.toSet());
+        Map<Long, Asset> assets = assetRepository.findAllById(assetIds).stream()
+                .collect(Collectors.toMap(Asset::getAssetId, Function.identity()));
         return holdingAggregator.aggregate(userId, lots, assets);
     }
 

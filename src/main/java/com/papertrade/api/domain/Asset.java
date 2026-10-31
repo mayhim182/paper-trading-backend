@@ -10,6 +10,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "asset")
@@ -33,6 +36,12 @@ public class Asset {
     @Enumerated(EnumType.STRING)
     @Column(name = "asset_status", nullable = false, length = 32)
     private AssetStatus assetStatus;
+
+    @Column(name = "asset_price", precision = 19, scale = 4)
+    private BigDecimal assetPrice;
+
+    @Column(name = "price_updated_at")
+    private Instant priceUpdatedAt;
 
     public Long getAssetId() {
         return assetId;
@@ -72,5 +81,19 @@ public class Asset {
 
     public void setAssetStatus(AssetStatus assetStatus) {
         this.assetStatus = assetStatus;
+    }
+
+    public BigDecimal getAssetPrice() {
+        return assetPrice;
+    }
+
+    public Instant getPriceUpdatedAt() {
+        return priceUpdatedAt;
+    }
+
+    /** Price and its timestamp only change together, so there are no separate setters. */
+    public void updatePrice(BigDecimal price, Instant updatedAt) {
+        this.assetPrice = Objects.requireNonNull(price, "price");
+        this.priceUpdatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
     }
 }

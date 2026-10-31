@@ -5,7 +5,7 @@ import com.papertrade.api.model.request.PatchUserRequest;
 import com.papertrade.api.model.request.RegisterUserRequest;
 import com.papertrade.api.model.response.RegisterUserResponse;
 import com.papertrade.api.model.response.UserListResponse;
-import com.papertrade.api.model.response.UserResponse;
+import com.papertrade.api.model.response.UserDetailResponse;
 import com.papertrade.api.model.response.PurseSummaryResponse;
 import com.papertrade.api.model.response.PurseTransactionResponse;
 import com.papertrade.api.model.response.RealisedPnlSummaryResponse;
@@ -51,7 +51,7 @@ public class UserController {
     }
 
     @GetMapping("/{userId}")
-    public UserResponse getUserById(@PathVariable Long userId) {
+    public UserDetailResponse getUserById(@PathVariable Long userId) {
         return userService.getUserById(userId, SecurityUtils.currentUserId());
     }
 

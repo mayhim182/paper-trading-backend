@@ -168,6 +168,7 @@ public class AssetImportWorker {
                 row.assetName(),
                 row.assetType(),
                 row.status(),
+                row.assetPrice(),
                 AssetImportRowOutcome.RowStatus.FAILED,
                 null,
                 message);

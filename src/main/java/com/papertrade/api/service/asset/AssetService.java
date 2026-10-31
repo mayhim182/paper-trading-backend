@@ -100,6 +100,9 @@ public class AssetService {
         asset.setAssetType(request.assetType());
         AssetStatus status = request.status() != null ? request.status() : AssetStatus.ACTIVE;
         asset.setAssetStatus(status);
+        if (request.assetPrice() != null) {
+            asset.updatePrice(request.assetPrice(), Instant.now());
+        }
         asset = assetRepository.save(asset);
 
         assetAuditLog.assetCreated(asset.getAssetId(), assetIdentifierSymbol, asset.getAssetType(), createdByAdminId);
@@ -148,6 +151,11 @@ public class AssetService {
         if (request.status() != null) {
             asset.setAssetStatus(request.status());
             updatedFields.add("status");
+        }
+        if (request.assetPrice() != null) {
+            // The timestamp moves even if the value is unchanged: it records when the price was last confirmed.
+            asset.updatePrice(request.assetPrice(), Instant.now());
+            updatedFields.add("assetPrice");
         }
 
         asset = assetRepository.save(asset);
@@ -273,6 +281,8 @@ public class AssetService {
                 asset.getAssetIdentifierSymbol(),
                 asset.getAssetName(),
                 asset.getAssetType(),
-                asset.getAssetStatus());
+                asset.getAssetStatus(),
+                asset.getAssetPrice(),
+                asset.getPriceUpdatedAt());
     }
 }

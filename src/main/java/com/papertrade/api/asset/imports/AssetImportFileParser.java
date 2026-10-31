@@ -31,7 +31,10 @@ public class AssetImportFileParser {
     private static final Set<String> REQUIRED_HEADERS = Set.of(
             "asset_identifier_symbol", "asset_name", "asset_type", "status");
 
-    private final DataFormatter dataFormatter = new DataFormatter();
+    private static final String OPTIONAL_PRICE_HEADER = "asset_price";
+
+    // Locale.ROOT so numeric cells (e.g. asset_price) always format with '.' decimals, whatever the server locale.
+    private final DataFormatter dataFormatter = new DataFormatter(Locale.ROOT);
 
     public List<AssetImportRawRow> parse(Path file) throws IOException {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
@@ -67,7 +70,8 @@ public class AssetImportFileParser {
                         readCsv(record, headerToOriginal, "asset_identifier_symbol"),
                         readCsv(record, headerToOriginal, "asset_name"),
                         readCsv(record, headerToOriginal, "asset_type"),
-                        readCsv(record, headerToOriginal, "status")));
+                        readCsv(record, headerToOriginal, "status"),
+                        readCsv(record, headerToOriginal, OPTIONAL_PRICE_HEADER)));
             }
             return rows;
         }
@@ -103,7 +107,8 @@ public class AssetImportFileParser {
                         cellValue(row, headerIndex.get("asset_identifier_symbol")),
                         cellValue(row, headerIndex.get("asset_name")),
                         cellValue(row, headerIndex.get("asset_type")),
-                        cellValue(row, headerIndex.get("status"))));
+                        cellValue(row, headerIndex.get("status")),
+                        cellValue(row, headerIndex.get(OPTIONAL_PRICE_HEADER))));
             }
             return rows;
         }

@@ -7,6 +7,8 @@ import com.papertrade.api.enums.AssetStatus;
 import com.papertrade.api.enums.AssetType;
 import com.papertrade.api.exception.AssetImportException;
 import com.papertrade.api.repository.AssetRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AssetImportRowProcessor {
+
+    private static final int PRICE_MAX_INTEGER_DIGITS = 15;
+    private static final int PRICE_MAX_FRACTION_DIGITS = 4;
 
     private final AssetRepository assetRepository;
 
@@ -47,40 +52,35 @@ public class AssetImportRowProcessor {
         }
         AssetType assetType = parseAssetType(row.assetType(), row.lineNumber());
         AssetStatus status = parseStatus(row.status(), AssetStatus.ACTIVE, row.lineNumber());
+        BigDecimal price = parseOptionalPrice(row.assetPrice(), row.lineNumber());
 
         Asset asset = new Asset();
         asset.setAssetIdentifierSymbol(symbol);
         asset.setAssetName(name);
         asset.setAssetType(assetType);
         asset.setAssetStatus(status);
+        if (price != null) {
+            asset.updatePrice(price, Instant.now());
+        }
         asset = assetRepository.save(asset);
 
-        return new AssetImportRowOutcome(
-                row.lineNumber(),
-                row.assetIdentifierSymbol(),
-                row.assetName(),
-                row.assetType(),
-                row.status(),
-                AssetImportRowOutcome.RowStatus.CREATED,
-                asset.getAssetId(),
-                null);
+        return outcome(row, AssetImportRowOutcome.RowStatus.CREATED, asset.getAssetId(), null);
     }
 
     private AssetImportRowOutcome updateExisting(Asset asset, AssetImportRawRow row) {
-        if (normalize(row.status()).isEmpty()) {
-            return failed(row, "status is required for updates");
+        boolean hasStatus = !normalize(row.status()).isEmpty();
+        BigDecimal price = parseOptionalPrice(row.assetPrice(), row.lineNumber());
+        if (!hasStatus && price == null) {
+            return failed(row, "At least one of status or asset_price must be provided for updates");
         }
-        asset.setAssetStatus(parseStatus(row.status(), asset.getAssetStatus(), row.lineNumber()));
+        if (hasStatus) {
+            asset.setAssetStatus(parseStatus(row.status(), asset.getAssetStatus(), row.lineNumber()));
+        }
+        if (price != null) {
+            asset.updatePrice(price, Instant.now());
+        }
         asset = assetRepository.save(asset);
-        return new AssetImportRowOutcome(
-                row.lineNumber(),
-                row.assetIdentifierSymbol(),
-                row.assetName(),
-                row.assetType(),
-                row.status(),
-                AssetImportRowOutcome.RowStatus.UPDATED,
-                asset.getAssetId(),
-                null);
+        return outcome(row, AssetImportRowOutcome.RowStatus.UPDATED, asset.getAssetId(), null);
     }
 
     private static AssetType parseAssetType(String raw, int lineNumber) {
@@ -107,19 +107,49 @@ public class AssetImportRowProcessor {
         }
     }
 
+    /** Blank means "no price in this row"; otherwise it must fit the asset_price column (NUMERIC(19, 4), > 0). */
+    private static BigDecimal parseOptionalPrice(String raw, int lineNumber) {
+        String value = normalize(raw);
+        if (value.isEmpty()) {
+            return null;
+        }
+        BigDecimal price;
+        try {
+            price = new BigDecimal(value);
+        } catch (NumberFormatException ex) {
+            throw new AssetImportException("Line " + lineNumber + ": invalid asset_price");
+        }
+        if (price.signum() <= 0) {
+            throw new AssetImportException("Line " + lineNumber + ": asset_price must be positive");
+        }
+        BigDecimal stripped = price.stripTrailingZeros();
+        if (stripped.scale() > PRICE_MAX_FRACTION_DIGITS
+                || stripped.precision() - stripped.scale() > PRICE_MAX_INTEGER_DIGITS) {
+            throw new AssetImportException("Line " + lineNumber
+                    + ": asset_price allows at most 15 integer digits and 4 decimal places");
+        }
+        return price;
+    }
+
     private static String normalize(String value) {
         return value == null ? "" : value.trim();
     }
 
     private static AssetImportRowOutcome failed(AssetImportRawRow row, String message) {
+        return outcome(row, AssetImportRowOutcome.RowStatus.FAILED, null, message);
+    }
+
+    private static AssetImportRowOutcome outcome(
+            AssetImportRawRow row, AssetImportRowOutcome.RowStatus rowStatus, Long assetId, String error) {
         return new AssetImportRowOutcome(
                 row.lineNumber(),
                 row.assetIdentifierSymbol(),
                 row.assetName(),
                 row.assetType(),
                 row.status(),
-                AssetImportRowOutcome.RowStatus.FAILED,
-                null,
-                message);
+                row.assetPrice(),
+                rowStatus,
+                assetId,
+                error);
     }
 }

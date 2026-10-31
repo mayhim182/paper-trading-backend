@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -62,15 +63,19 @@ public class HoldingListProcessor {
             case QUANTITY -> holding.quantity();
             case PURCHASE_AMOUNT -> holding.purchaseAmount();
             case AVERAGE_UNIT_PRICE -> holding.averageUnitPrice();
+            case CURRENT_PRICE -> holding.currentPrice();
+            case CURRENT_VALUE -> holding.currentValue();
+            case UNREALISED_PNL -> holding.unrealisedPnl();
             default -> throw new IllegalStateException("Not a decimal field: " + field);
         };
     }
 
     private static Instant fieldValueAsInstant(HoldingResponse holding, HoldingListField field) {
-        if (field != HoldingListField.UPDATED_AT) {
-            throw new IllegalStateException("Not an instant field: " + field);
-        }
-        return holding.updatedAt();
+        return switch (field) {
+            case UPDATED_AT -> holding.updatedAt();
+            case PRICE_AS_OF -> holding.priceAsOf();
+            default -> throw new IllegalStateException("Not an instant field: " + field);
+        };
     }
 
     private boolean matchLong(Long value, HoldingListFilter filter) {
@@ -96,8 +101,12 @@ public class HoldingListProcessor {
         };
     }
 
+    /** Price-derived values are null for unpriced holdings; those never match a numeric or date filter. */
     private boolean matchBigDecimal(BigDecimal value, HoldingListFilter filter) {
         BigDecimal filterValue = parseBigDecimal(filter);
+        if (value == null) {
+            return false;
+        }
         return switch (filter.operator()) {
             case EQ -> value.compareTo(filterValue) == 0;
             case GT -> value.compareTo(filterValue) > 0;
@@ -110,6 +119,9 @@ public class HoldingListProcessor {
 
     private boolean matchInstant(Instant value, HoldingListFilter filter) {
         Instant filterValue = parseInstant(filter);
+        if (value == null) {
+            return false;
+        }
         return switch (filter.operator()) {
             case EQ -> value.equals(filterValue);
             case GT -> value.isAfter(filterValue);
@@ -135,16 +147,27 @@ public class HoldingListProcessor {
     }
 
     private Comparator<HoldingResponse> comparatorFor(HoldingListSort sort) {
-        Comparator<HoldingResponse> base = switch (sort.field()) {
-            case ASSET_ID -> Comparator.comparing(HoldingResponse::assetId);
-            case ASSET_NAME -> Comparator.comparing(
-                    h -> h.assetName() != null ? h.assetName().toLowerCase() : "");
-            case QUANTITY -> Comparator.comparing(HoldingResponse::quantity);
-            case PURCHASE_AMOUNT -> Comparator.comparing(HoldingResponse::purchaseAmount);
-            case AVERAGE_UNIT_PRICE -> Comparator.comparing(HoldingResponse::averageUnitPrice);
-            case UPDATED_AT -> Comparator.comparing(HoldingResponse::updatedAt);
+        return switch (sort.field()) {
+            case ASSET_ID -> by(HoldingResponse::assetId, sort);
+            case ASSET_NAME -> by(h -> h.assetName() != null ? h.assetName().toLowerCase() : "", sort);
+            case QUANTITY -> by(HoldingResponse::quantity, sort);
+            case PURCHASE_AMOUNT -> by(HoldingResponse::purchaseAmount, sort);
+            case AVERAGE_UNIT_PRICE -> by(HoldingResponse::averageUnitPrice, sort);
+            case UPDATED_AT -> by(HoldingResponse::updatedAt, sort);
+            case CURRENT_PRICE -> by(HoldingResponse::currentPrice, sort);
+            case CURRENT_VALUE -> by(HoldingResponse::currentValue, sort);
+            case UNREALISED_PNL -> by(HoldingResponse::unrealisedPnl, sort);
+            case PRICE_AS_OF -> by(HoldingResponse::priceAsOf, sort);
         };
-        return sort.direction() == Sort.Direction.DESC ? base.reversed() : base;
+    }
+
+    /** Unpriced holdings have null price-derived values; they sort last in either direction. */
+    private static <T extends Comparable<? super T>> Comparator<HoldingResponse> by(
+            Function<HoldingResponse, T> key, HoldingListSort sort) {
+        Comparator<T> order = sort.direction() == Sort.Direction.DESC
+                ? Comparator.reverseOrder()
+                : Comparator.naturalOrder();
+        return Comparator.comparing(key, Comparator.nullsLast(order));
     }
 
     private static Long parseLong(HoldingListFilter filter) {

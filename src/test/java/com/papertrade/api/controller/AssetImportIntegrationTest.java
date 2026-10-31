@@ -99,6 +99,107 @@ class AssetImportIntegrationTest {
     }
 
     @Test
+    void importSetsAndRefreshesAssetPrice() throws Exception {
+        String token = adminToken();
+
+        mockMvc.perform(post("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetIdentifierSymbol": "IMPPRICE-UPD",
+                                  "assetName": "Import Price Update",
+                                  "assetType": "EQUITY"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        String csv =
+                """
+                asset_identifier_symbol,asset_name,asset_type,status,asset_price
+                IMPPRICE-NEW,Import Price New,EQUITY,ACTIVE,123.45
+                IMPPRICE-UPD,,,,99.5
+                IMPPRICE-BAD,Import Price Bad,EQUITY,ACTIVE,-1
+                IMPPRICE-NONE,Import Price None,EQUITY,ACTIVE,
+                IMPPRICE-NUM,Import Price Num,EQUITY,ACTIVE,abc
+                IMPPRICE-DEC,Import Price Dec,EQUITY,ACTIVE,1.23456
+                """;
+
+        MvcResult accepted = mockMvc.perform(multipart("/assets/import")
+                        .file(new MockMultipartFile(
+                                "file", "prices.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+        UUID importId = UUID.fromString(
+                objectMapper.readTree(accepted.getResponse().getContentAsString()).get("importId").asText());
+
+        assetImportWorker.processImport(importId);
+
+        mockMvc.perform(get("/assets/imports/" + importId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PARTIAL"))
+                .andExpect(jsonPath("$.rows[0].rowStatus").value("CREATED"))
+                .andExpect(jsonPath("$.rows[1].rowStatus").value("UPDATED"))
+                .andExpect(jsonPath("$.rows[2].error").value("Line 4: asset_price must be positive"))
+                .andExpect(jsonPath("$.rows[3].rowStatus").value("CREATED"))
+                .andExpect(jsonPath("$.rows[4].error").value("Line 6: invalid asset_price"))
+                .andExpect(jsonPath("$.rows[5].error")
+                        .value("Line 7: asset_price allows at most 15 integer digits and 4 decimal places"));
+
+        assertThat(assetRepository.findByAssetIdentifierSymbol("IMPPRICE-NEW")).get().satisfies(asset -> {
+            assertThat(asset.getAssetPrice()).isEqualByComparingTo("123.45");
+            assertThat(asset.getPriceUpdatedAt()).isNotNull();
+        });
+        assertThat(assetRepository.findByAssetIdentifierSymbol("IMPPRICE-UPD")).get().satisfies(asset -> {
+            assertThat(asset.getAssetPrice()).isEqualByComparingTo("99.5");
+            assertThat(asset.getPriceUpdatedAt()).isNotNull();
+            assertThat(asset.getAssetStatus()).isEqualTo(AssetStatus.ACTIVE);
+            assertThat(asset.getAssetName()).isEqualTo("Import Price Update");
+        });
+        assertThat(assetRepository.findByAssetIdentifierSymbol("IMPPRICE-NONE")).get().satisfies(asset -> {
+            assertThat(asset.getAssetPrice()).isNull();
+            assertThat(asset.getPriceUpdatedAt()).isNull();
+        });
+        assertThat(assetRepository.findByAssetIdentifierSymbol("IMPPRICE-BAD")).isEmpty();
+    }
+
+    @Test
+    void importUpdateRowWithoutStatusOrPriceFails() throws Exception {
+        String token = adminToken();
+
+        mockMvc.perform(post("/assets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetIdentifierSymbol": "IMPPRICE-EMPTY",
+                                  "assetName": "Import Empty Update",
+                                  "assetType": "EQUITY"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        String csv = "asset_identifier_symbol,asset_name,asset_type,status,asset_price\nIMPPRICE-EMPTY,,,,\n";
+        MvcResult accepted = mockMvc.perform(multipart("/assets/import")
+                        .file(new MockMultipartFile(
+                                "file", "empty-update.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andReturn();
+        UUID importId = UUID.fromString(
+                objectMapper.readTree(accepted.getResponse().getContentAsString()).get("importId").asText());
+
+        assetImportWorker.processImport(importId);
+
+        mockMvc.perform(get("/assets/imports/" + importId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.rows[0].error")
+                        .value("At least one of status or asset_price must be provided for updates"));
+    }
+
+    @Test
     void adminCanListAssetImportHistoryNewestFirst() throws Exception {
         String token = adminToken();
         String csvHeader = "asset_identifier_symbol,asset_name,asset_type,status\n";

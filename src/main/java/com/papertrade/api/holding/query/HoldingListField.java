@@ -35,6 +35,26 @@ public enum HoldingListField {
             "updatedAt",
             HoldingListValueType.INSTANT,
             Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
+            true),
+    CURRENT_PRICE(
+            "currentPrice",
+            HoldingListValueType.BIG_DECIMAL,
+            Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
+            true),
+    CURRENT_VALUE(
+            "currentValue",
+            HoldingListValueType.BIG_DECIMAL,
+            Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
+            true),
+    UNREALISED_PNL(
+            "unrealisedPnl",
+            HoldingListValueType.BIG_DECIMAL,
+            Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
+            true),
+    PRICE_AS_OF(
+            "priceAsOf",
+            HoldingListValueType.INSTANT,
+            Set.of(FilterOperator.EQ, FilterOperator.GT, FilterOperator.GTE, FilterOperator.LT, FilterOperator.LTE),
             true);
 
     private final String apiName;

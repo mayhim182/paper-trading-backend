@@ -7,9 +7,14 @@ import com.papertrade.api.model.response.AssetResponse;
 import com.papertrade.api.model.request.CreateAssetRequest;
 import com.papertrade.api.model.request.PatchAssetRequest;
 import com.papertrade.api.security.SecurityUtils;
+import com.papertrade.api.service.asset.AssetExportService;
 import com.papertrade.api.service.asset.AssetService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,9 +34,11 @@ import org.springframework.http.MediaType;
 public class AssetController {
 
     private final AssetService assetService;
+    private final AssetExportService assetExportService;
 
-    public AssetController(AssetService assetService) {
+    public AssetController(AssetService assetService, AssetExportService assetExportService) {
         this.assetService = assetService;
+        this.assetExportService = assetExportService;
     }
 
     @GetMapping
@@ -48,6 +55,20 @@ public class AssetController {
         Long adminUserId = SecurityUtils.currentUserId();
         AssetImportResponse response = assetService.submitImport(file, adminUserId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+    }
+
+    /** Whole catalog in the import file layout, for download → edit → re-upload. */
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportAssets(@RequestParam(defaultValue = "xlsx") String format) {
+        AssetExportService.Format exportFormat = AssetExportService.Format.parse(format);
+        byte[] content = assetExportService.export(exportFormat, SecurityUtils.currentUserId());
+        String fileName = "assets-" + LocalDate.now(ZoneOffset.UTC) + "." + exportFormat.extension();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(exportFormat.contentType()))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fileName).build().toString())
+                .body(content);
     }
 
     @GetMapping("/imports")
