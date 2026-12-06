@@ -1,0 +1,10 @@
+target/
+.m2/
+.git/
+.idea/
+.vscode/
+docs/
+samples/
+*.md
+docker-compose.yml
+render.yaml
